@@ -1,0 +1,186 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink-950: #0e100d;
+  --color-ink-900: #141713;
+  --color-ink-850: #191d18;
+  --color-ink-800: #20251f;
+  --color-ink-700: #2c332b;
+  --color-ink-600: #3d473a;
+  --color-ink-500: #55614f;
+  --color-ink-400: #78856f;
+
+  --color-cream-50: #fbf7ee;
+  --color-cream-100: #f5efe2;
+  --color-cream-200: #ece3d0;
+  --color-cream-300: #dcd0b8;
+  --color-cream-400: #c0b194;
+  --color-cream-500: #a29173;
+
+  --color-sage-200: #d8e0cf;
+  --color-sage-300: #bccbae;
+  --color-sage-400: #a0b48f;
+  --color-sage-500: #839a70;
+
+  --color-brass-300: #f0cd83;
+  --color-brass-400: #e5b75f;
+  --color-brass-500: #d3a243;
+  --color-brass-600: #b7852f;
+
+  --color-clay-400: #d99370;
+  --color-clay-500: #c07752;
+
+  --color-danger-400: #f07c73;
+  --color-danger-500: #e5645b;
+  --color-danger-600: #c94a42;
+
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-display: "Fraunces Variable", "Fraunces", "Iowan Old Style", Georgia,
+    serif;
+
+  --shadow-lift: 0 30px 70px -30px rgb(14 16 13 / 0.55);
+  --shadow-card: 0 1px 2px rgb(14 16 13 / 0.05), 0 18px 40px -24px rgb(14 16 13 / 0.3);
+
+  --animate-fade-up: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.4s ease-out both;
+  --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
+  --animate-float-slow: float-slow 9s ease-in-out infinite;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0);
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--color-cream-50);
+    color: var(--color-ink-950);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-brass-300);
+    color: var(--color-ink-950);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brass-500);
+    outline-offset: 2px;
+  }
+
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
+}
+
+@utility scrollbar-slim {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink-600) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background-color: var(--color-ink-600);
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* Subtle paper texture for the marketing surface. */
+.paper-grid {
+  background-image:
+    linear-gradient(to right, rgb(14 16 13 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(14 16 13 / 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, black 35%, transparent 100%);
+}
+
+.hero-glow {
+  background:
+    radial-gradient(circle at 18% 18%, rgb(229 183 95 / 0.28), transparent 42%),
+    radial-gradient(circle at 82% 12%, rgb(160 180 143 / 0.32), transparent 45%);
+}
+
+.meeting-surface {
+  background:
+    radial-gradient(circle at 12% 0%, rgb(229 183 95 / 0.08), transparent 34%),
+    radial-gradient(circle at 88% 4%, rgb(160 180 143 / 0.08), transparent 38%),
+    var(--color-ink-950);
+}
+
+.glass-dark {
+  background-color: rgb(25 29 24 / 0.78);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+.video-shimmer {
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 0.04), transparent 45%),
+    linear-gradient(315deg, rgb(229 183 95 / 0.05), transparent 50%),
+    var(--color-ink-850);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
