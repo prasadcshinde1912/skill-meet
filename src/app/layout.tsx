@@ -41,7 +41,30 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      className="js"
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
+      <head>
+        {/*
+          The motion flag is server-rendered so reveal elements start from their
+          hidden state without a flash. If JavaScript is unavailable, the
+          noscript rule restores the static, fully visible page. If the motion
+          controller never mounts (bundle failure, hydration error), the inline
+          timeout below removes the flag after five seconds.
+        */}
+        <noscript>
+          <style>{`html.js [data-reveal]{opacity:1!important;transform:none!important}html.js [data-parallax]{transform:none!important}html.js [data-scroll-words] .scroll-word{opacity:1!important;transform:none!important;filter:none!important}html.js [data-scroll-depth]{transform:none!important}html.js .how-scene{height:auto!important;min-height:0!important}html.js .how-scene .how-scene__sticky{position:static!important;height:auto!important;display:block!important}html.js .how-scene .how-scene__inner{padding-block:4rem!important}html.js .how-scene [data-scene-step] .how-step-inner{opacity:1!important;transform:none!important;filter:none!important}html.js .how-scene .scene-rail{display:none!important}.header-shell::before{opacity:1!important}`}</style>
+        </noscript>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'setTimeout(function(){var root=document.documentElement;if(!root.dataset.motionReady&&document.querySelector("[data-reveal]")){root.classList.remove("js")}},5000);',
+          }}
+        />
+      </head>
       <body className="min-h-screen bg-cream-50 font-sans text-ink-950">
         <a
           href="#main-content"

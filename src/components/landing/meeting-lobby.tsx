@@ -231,15 +231,15 @@ export function MeetingLobby({
       />
 
       <div className="relative overflow-hidden rounded-[26px] border border-ink-950/10 bg-cream-50/95 shadow-lift backdrop-blur">
-        <div className="flex items-center justify-between gap-4 border-b border-ink-950/10 px-5 py-4 sm:px-6">
-          <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-500">
+        <div className="flex items-center justify-between gap-3 border-b border-ink-950/10 px-5 py-4 sm:gap-4 sm:px-6">
+          <span className="inline-flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-500">
             <span className="relative flex size-2">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-sage-500 opacity-60" />
               <span className="relative inline-flex size-2 rounded-full bg-sage-500" />
             </span>
             Your meeting
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-ink-950/10 bg-white/50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-500">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink-950/10 bg-white/50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-500">
             <LockKeyhole className="size-3" aria-hidden="true" />
             Room-scoped
           </span>
@@ -550,13 +550,13 @@ function TabButton({
       aria-selected={active}
       onClick={onClick}
       className={cn(
-        "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg text-[13px] font-medium transition-all",
+        "inline-flex h-9 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1 text-[12px] font-medium transition-all sm:px-0 sm:text-[13px]",
         active
           ? "bg-cream-50 text-ink-950 shadow-sm"
           : "text-ink-500 hover:text-ink-800",
       )}
     >
-      <Icon className="size-3.5" aria-hidden="true" />
+      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
       {label}
     </button>
   );

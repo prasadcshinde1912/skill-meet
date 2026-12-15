@@ -9,18 +9,19 @@ import {
 
 import { logoutAction } from "@/app/auth/actions";
 import { Logo } from "@/components/brand/logo";
+import { HeaderFrame } from "@/components/site/header-frame";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 const GITHUB_URL = "https://github.com/prasadcshinde1912/SkiillSwaps-Meet";
 
-export async function SiteHeader() {
+export async function SiteHeader({ sticky = false }: { sticky?: boolean }) {
   const configured = isSupabaseConfigured();
   const user = configured ? await getCurrentUser() : null;
   const signedIn = Boolean(user?.id);
 
   return (
-    <header className="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:gap-4 sm:px-8 lg:pb-7 lg:pt-[max(1.75rem,env(safe-area-inset-top))]">
+    <HeaderFrame sticky={sticky}>
       <Link
         href="/"
         className="shrink-0 rounded-lg"
@@ -33,16 +34,19 @@ export async function SiteHeader() {
         aria-label="Primary"
         className="hidden items-center gap-8 text-[13px] font-medium text-ink-600 md:flex"
       >
-        <Link href="/#meeting" className="transition-colors hover:text-ink-950">
+        <Link href="/#meeting" className="nav-link transition-colors hover:text-ink-950">
           Meeting
         </Link>
         <Link
           href="/#how-it-works"
-          className="transition-colors hover:text-ink-950"
+          className="nav-link transition-colors hover:text-ink-950"
         >
           How it works
         </Link>
-        <Link href="/#security" className="transition-colors hover:text-ink-950">
+        <Link
+          href="/#security"
+          className="nav-link transition-colors hover:text-ink-950"
+        >
           Security
         </Link>
       </nav>
@@ -97,6 +101,6 @@ export async function SiteHeader() {
           <ArrowUpRight className="hidden size-3.5 sm:inline" aria-hidden="true" />
         </a>
       </div>
-    </header>
+    </HeaderFrame>
   );
 }

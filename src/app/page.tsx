@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import {
+  ArrowDown,
   ArrowUpRight,
   Check,
   KeyRound,
@@ -13,6 +14,8 @@ import {
   Video,
 } from "lucide-react";
 import { MeetingLobby } from "@/components/landing/meeting-lobby";
+import { ScrollExperience } from "@/components/landing/scroll-experience";
+import { ScrollWords } from "@/components/landing/scroll-words";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -95,74 +98,110 @@ export default async function HomePage() {
 
   return (
     <div className="relative min-h-screen overflow-x-clip">
-      <div className="relative overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[54rem] overflow-hidden"
+      >
+        <div className="paper-grid absolute inset-0" data-parallax="12" />
         <div
-          aria-hidden="true"
-          className="paper-grid pointer-events-none absolute inset-0"
+          data-parallax="44"
+          className="hero-glow absolute -right-40 -top-56 size-[42rem] rounded-full blur-3xl"
         />
         <div
-          aria-hidden="true"
-          className="hero-glow pointer-events-none absolute -right-40 -top-56 size-[42rem] rounded-full blur-3xl"
+          data-parallax="-32"
+          className="hero-orbit absolute -left-24 top-[30rem] hidden size-[32rem] sm:block"
         />
+      </div>
 
-        <SiteHeader />
+      <SiteHeader sticky />
+      <ScrollExperience />
 
-        <main id="main-content">
-          <section className="relative mx-auto w-full max-w-7xl px-5 pb-20 pt-8 sm:px-8 lg:pb-28 lg:pt-14">
-            <div className="grid items-center gap-12 lg:grid-cols-[1.04fr_0.96fr] lg:gap-16">
-              <div className="max-w-xl animate-fade-up">
+      <main id="main-content">
+        <section className="relative mx-auto w-full max-w-7xl px-5 pb-20 pt-8 sm:px-8 lg:pb-28 lg:pt-12">
+          <div className="grid items-center gap-12 lg:grid-cols-[1.04fr_0.96fr] lg:gap-16">
+            <div className="min-w-0 max-w-xl">
+              <div className="animate-fade-up">
                 <span className="inline-flex items-center gap-2 rounded-full border border-ink-950/10 bg-white/45 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-600 backdrop-blur">
                   <Sparkles className="size-3.5 text-brass-600" aria-hidden="true" />
                   Open-source video meetings
                 </span>
-
-                <h1 className="mt-6 font-display text-[2.9rem] font-semibold leading-[1.02] tracking-[-0.035em] text-ink-950 sm:text-6xl lg:text-[4.15rem]">
-                  Meet, collaborate, and{" "}
-                  <em className="font-medium italic text-brass-600">connect</em>{" "}
-                  with anyone.
-                </h1>
-
-                <p className="mt-6 max-w-lg text-[15px] leading-[1.75] text-ink-600 sm:text-base">
-                  SkillSwaps Meet brings video, screen sharing and chat into one
-                  focused room — for classes, interviews, team syncs, workshops,
-                  group discussions or catching up with friends and family.
-                </p>
-
-                <ul className="mt-7 grid max-w-lg gap-2.5 text-[13px] text-ink-700 sm:grid-cols-2">
-                  {[
-                    "Camera, mic & screen share",
-                    "Live participant presence",
-                    "In-meeting chat",
-                    "Private, unguessable links",
-                  ].map((item) => (
-                    <li key={item} className="flex items-center gap-2">
-                      <span className="inline-flex size-4 items-center justify-center rounded-full bg-sage-200 text-ink-700">
-                        <Check className="size-2.5" strokeWidth={3} aria-hidden="true" />
-                      </span>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-ink-950/10 pt-6 text-xs text-ink-500">
-                  <span className="inline-flex items-center gap-1.5">
-                    <ShieldCheck className="size-4 text-sage-500" aria-hidden="true" />
-                    Server-minted room tokens
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Users className="size-4 text-brass-600" aria-hidden="true" />
-                    Built for every conversation
-                  </span>
-                  <span className="font-medium text-ink-600">
-                    Free · MIT licensed
-                  </span>
-                </div>
               </div>
 
-              <div
-                id="meeting"
-                className="animate-fade-up scroll-mt-24 lg:pl-2 [animation-delay:120ms]"
+              <h1 className="mt-6 animate-fade-up text-balance font-display text-[2.9rem] font-semibold leading-[1.02] tracking-[-0.035em] text-ink-950 [animation-delay:80ms] sm:text-6xl lg:text-[4.15rem]">
+                Meet, collaborate, and{" "}
+                <em className="font-medium italic text-brass-600">connect</em>{" "}
+                with anyone.
+              </h1>
+
+              <p className="mt-6 max-w-lg animate-fade-up text-pretty text-[15px] leading-[1.75] text-ink-600 [animation-delay:160ms] sm:text-base">
+                SkillSwaps Meet brings video, screen sharing and chat into one
+                focused room — for classes, interviews, team syncs, workshops,
+                group discussions or catching up with friends and family.
+              </p>
+
+              <ul className="mt-7 grid max-w-lg animate-fade-up gap-2.5 text-[13px] text-ink-700 [animation-delay:240ms] sm:grid-cols-2">
+                {[
+                  "Camera, mic & screen share",
+                  "Live participant presence",
+                  "In-meeting chat",
+                  "Private, unguessable links",
+                ].map((item) => (
+                  <li key={item} className="flex items-center gap-2">
+                    <span className="inline-flex size-4 items-center justify-center rounded-full bg-sage-200 text-ink-700">
+                      <Check className="size-2.5" strokeWidth={3} aria-hidden="true" />
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-9 flex animate-fade-up flex-wrap items-center gap-x-6 gap-y-3 border-t border-ink-950/10 pt-6 text-xs text-ink-500 [animation-delay:320ms]">
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="size-4 text-sage-500" aria-hidden="true" />
+                  Server-minted room tokens
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Users className="size-4 text-brass-600" aria-hidden="true" />
+                  Built for every conversation
+                </span>
+                <span className="font-medium text-ink-600">
+                  Free · MIT licensed
+                </span>
+              </div>
+
+              <a
+                href="#meeting"
+                className="mt-8 inline-flex h-12 w-fit animate-fade-up items-center gap-2 rounded-full bg-ink-950 px-5 text-sm font-medium text-cream-50 shadow-card transition-colors hover:bg-ink-800 [animation-delay:380ms] lg:hidden"
               >
+                Start or join a meeting
+                <ArrowDown className="size-4" aria-hidden="true" />
+              </a>
+
+              <a
+                href="#features"
+                className="mt-12 hidden w-fit items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-500 transition-colors hover:text-ink-900 lg:inline-flex"
+              >
+                <span className="scroll-cue-line" aria-hidden="true" />
+                Explore what&apos;s inside
+              </a>
+            </div>
+
+            <div id="meeting" className="relative min-w-0 lg:pl-2">
+              <div
+                aria-hidden="true"
+                className="hero-depth-frame pointer-events-none absolute -inset-4 z-0"
+                data-parallax="24"
+                style={{ rotate: "-1.2deg" }}
+              />
+              <div
+                aria-hidden="true"
+                className="hero-depth-frame-alt pointer-events-none absolute -right-5 top-12 z-0 hidden h-40 w-40 sm:block"
+                data-parallax="-22"
+                style={{ rotate: "6deg" }}
+              />
+
+              {/* Keep the meeting form visible without depending on JS/motion. */}
+              <div className="relative z-10 animate-fade-up [animation-delay:100ms]">
                 <MeetingLobby
                   configured={configured}
                   authConfigured={authConfigured}
@@ -171,101 +210,182 @@ export default async function HomePage() {
                 />
               </div>
             </div>
-          </section>
-        </main>
-      </div>
+          </div>
+        </section>
+      </main>
 
-      <section className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 lg:py-24">
-        <div className="max-w-2xl">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass-600">
-            The meeting
-          </p>
-          <h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-ink-950 sm:text-[2.6rem]">
-            Everything your meeting needs. Nothing it doesn&apos;t.
-          </h2>
-          <p className="mt-4 text-[15px] leading-relaxed text-ink-500">
-            A focused toolset for one-to-one calls, team standups, workshops and
-            small groups, arranged around the conversation instead of a
-            dashboard.
-          </p>
-        </div>
+      <section
+        id="features"
+        className="relative overflow-x-clip border-t border-ink-950/[0.06]"
+      >
+        <div
+          aria-hidden="true"
+          className="feature-wash pointer-events-none absolute inset-0"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-28 top-32 size-80 rounded-full bg-sage-300/10 blur-3xl"
+          data-parallax="-16"
+        />
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map(({ icon: Icon, title, copy }) => (
-            <article
-              key={title}
-              className="group rounded-2xl border border-ink-950/10 bg-white/45 p-5 transition-colors hover:border-ink-950/20 hover:bg-white/70"
-            >
-              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-ink-950 text-cream-50 shadow-sm transition-transform duration-300 group-hover:-translate-y-0.5">
-                <Icon className="size-[18px]" aria-hidden="true" />
-              </span>
-              <h3 className="mt-4 text-[15px] font-semibold text-ink-950">
-                {title}
-              </h3>
-              <p className="mt-2 text-[13px] leading-relaxed text-ink-500">
-                {copy}
-              </p>
-            </article>
-          ))}
+        <div className="relative mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 lg:py-24">
+          <div className="max-w-3xl" data-reveal>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass-600">
+              The meeting
+            </p>
+            <h2 className="mt-3 text-balance font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-ink-950 sm:text-[2.6rem]">
+              <ScrollWords text="Everything your meeting needs. Nothing it doesn't." />
+            </h2>
+            <p className="mt-4 max-w-2xl text-pretty text-[15px] leading-relaxed text-ink-500">
+              A focused toolset for one-to-one calls, team standups, workshops
+              and small groups, arranged around the conversation instead of a
+              dashboard.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4">
+            {FEATURES.map(({ icon: Icon, title, copy }, index) => (
+              <div
+                key={title}
+                data-reveal="card"
+                style={{ transitionDelay: `${index * 80}ms` }}
+                className="h-full"
+              >
+                <div className="feature-card-depth" data-scroll-depth>
+                  <article className="landing-card group relative flex h-full flex-col overflow-hidden rounded-2xl border border-ink-950/10 bg-white/45 p-5 hover:border-ink-950/20 hover:bg-white/70">
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-brass-400/60 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                    />
+
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="inline-flex size-10 items-center justify-center rounded-xl bg-ink-950 text-cream-50 shadow-sm transition-colors duration-300 group-hover:bg-brass-400 group-hover:text-ink-950">
+                        <Icon className="size-[18px]" aria-hidden="true" />
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="font-display text-[11px] font-semibold tabular-nums text-ink-400/70"
+                      >
+                        0{index + 1}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-5 text-[15px] font-semibold text-ink-950">
+                      {title}
+                    </h3>
+                    <p className="mt-2 text-[13px] leading-relaxed text-ink-500">
+                      {copy}
+                    </p>
+                  </article>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
       <section
         id="how-it-works"
-        className="scroll-mt-20 border-y border-ink-950/10 bg-cream-100/70"
+        data-scene
+        className="how-scene relative overflow-x-clip border-y border-ink-950/10 bg-cream-100/70"
       >
-        <div className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 lg:py-24">
-          <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass-600">
-                How it works
-              </p>
-              <h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-ink-950 sm:text-[2.6rem]">
-                From invite to
-                <br />
-                <em className="font-medium italic text-ink-600">in the room</em>{" "}
-                in minutes.
-              </h2>
-              <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-ink-500">
-                No downloads. No scheduling maze. Create, share and meet in the
-                browser.
-              </p>
-            </div>
+        <div
+          aria-hidden="true"
+          className="absolute -right-24 top-10 size-72 rounded-full bg-brass-300/10 blur-3xl"
+          data-parallax="24"
+        />
 
-            <ol className="grid gap-4 sm:grid-cols-3">
-              {STEPS.map((step) => (
-                <li
-                  key={step.number}
-                  className="rounded-2xl border border-ink-950/10 bg-cream-50/80 p-5"
-                >
-                  <span className="font-display text-2xl font-semibold text-brass-600">
-                    {step.number}
-                  </span>
-                  <h3 className="mt-3 text-[15px] font-semibold text-ink-950">
-                    {step.title}
-                  </h3>
-                  <p className="mt-2 text-[13px] leading-relaxed text-ink-500">
-                    {step.copy}
-                  </p>
-                </li>
-              ))}
-            </ol>
+        <div className="how-scene__sticky">
+          <div className="how-scene__inner relative mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 lg:py-24">
+            <div className="how-scene__grid grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-16">
+              <div data-reveal="left">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass-600">
+                  How it works
+                </p>
+                <h2 className="mt-3 text-balance font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-ink-950 sm:text-[2.6rem] lg:text-[2rem] xl:text-[2.6rem]">
+                  From invite to
+                  <br />
+                  <em className="font-medium italic text-ink-600">in the room</em>{" "}
+                  in minutes.
+                </h2>
+                <p className="mt-4 max-w-sm text-pretty text-[15px] leading-relaxed text-ink-500">
+                  No downloads. No scheduling maze. Create, share and meet in the
+                  browser.
+                </p>
+                <div aria-hidden="true" className="scene-rail">
+                  <span className="scene-rail__fill" />
+                </div>
+              </div>
+
+              <div className="steps-perspective">
+                <ol className="steps-track grid gap-4 sm:grid-cols-3">
+                  {STEPS.map((step) => (
+                    <li
+                      key={step.number}
+                      data-scene-step
+                      className="how-step h-full"
+                    >
+                      <div className="how-step-inner">
+                        <article className="landing-card relative h-full overflow-hidden rounded-2xl border border-ink-950/10 bg-cream-50/80 p-5">
+                          <div className="flex items-center gap-3">
+                            <span className="font-display text-2xl font-semibold text-brass-600">
+                              {step.number}
+                            </span>
+                            <span className="h-px flex-1 bg-ink-950/10" />
+                          </div>
+                          <h3 className="mt-3 text-[15px] font-semibold text-ink-950">
+                            {step.title}
+                          </h3>
+                          <p className="mt-2 text-[13px] leading-relaxed text-ink-500">
+                            {step.copy}
+                          </p>
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-x-5 bottom-0 h-px bg-gradient-to-r from-brass-400/0 via-brass-400/35 to-brass-400/0"
+                          />
+                        </article>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       <section
         id="security"
-        className="mx-auto w-full max-w-7xl scroll-mt-20 px-5 py-16 sm:px-8 lg:py-24"
+        className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 lg:py-24"
       >
-        <div className="overflow-hidden rounded-[30px] bg-ink-950 text-cream-50 shadow-lift">
-          <div className="grid gap-10 p-6 sm:p-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:p-14">
+        <div
+          data-reveal="scale"
+          className="relative overflow-hidden rounded-[30px] bg-ink-950 text-cream-50 shadow-lift"
+        >
+          <div
+            aria-hidden="true"
+            className="security-grid pointer-events-none absolute inset-0"
+            data-parallax="12"
+          />
+          <div
+            aria-hidden="true"
+            className="security-glow pointer-events-none absolute -right-40 -top-40 size-[34rem] rounded-full blur-2xl"
+            data-parallax="42"
+          />
+          <ShieldCheck
+            aria-hidden="true"
+            strokeWidth={0.8}
+            className="pointer-events-none absolute -bottom-20 -right-12 size-80 text-white/[0.035]"
+            data-parallax="-24"
+          />
+
+          <div className="relative grid gap-10 p-6 sm:p-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:p-14">
             <div className="min-w-0">
               <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brass-400">
                 <ShieldCheck className="size-4" aria-hidden="true" />
                 Security & trust
               </p>
-              <h2 className="mt-4 font-display text-3xl font-semibold leading-tight tracking-[-0.025em] sm:text-[2.7rem]">
+              <h2 className="mt-4 text-balance font-display text-3xl font-semibold leading-tight tracking-[-0.025em] sm:text-[2.7rem]">
                 Secure where it counts.
                 <br />
                 <span className="text-cream-400">Honest about what&apos;s next.</span>
@@ -359,9 +479,12 @@ export default async function HomePage() {
       {!configured ? (
         <section
           id="setup"
-          className="mx-auto w-full max-w-7xl scroll-mt-20 px-5 pb-8 sm:px-8"
+          className="mx-auto w-full max-w-7xl px-5 pb-8 sm:px-8"
         >
-          <div className="rounded-3xl border border-dashed border-brass-500/40 bg-brass-300/[0.12] p-6 sm:p-8">
+          <div
+            data-reveal
+            className="rounded-3xl border border-dashed border-brass-500/40 bg-brass-300/[0.12] p-6 sm:p-8"
+          >
             <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass-600">
@@ -414,9 +537,12 @@ export default async function HomePage() {
       {!authConfigured ? (
         <section
           id="auth-setup"
-          className="mx-auto w-full max-w-7xl scroll-mt-20 px-5 pb-20 sm:px-8"
+          className="mx-auto w-full max-w-7xl px-5 pb-20 sm:px-8"
         >
-          <div className="rounded-3xl border border-dashed border-sage-500/40 bg-sage-200/30 p-6 sm:p-8">
+          <div
+            data-reveal
+            className="rounded-3xl border border-dashed border-sage-500/40 bg-sage-200/30 p-6 sm:p-8"
+          >
             <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-600">
@@ -460,7 +586,9 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      <SiteFooter />
+      <div data-reveal>
+        <SiteFooter />
+      </div>
     </div>
   );
 }
