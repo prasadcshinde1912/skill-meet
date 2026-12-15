@@ -37,7 +37,7 @@ export function VideoGrid() {
       <div className="flex min-h-0 flex-1 flex-col gap-2 sm:gap-3">
         <div
           className={cn(
-            "grid min-h-0 flex-1 gap-2 sm:gap-3",
+            "grid auto-rows-fr min-h-0 flex-1 gap-2 sm:auto-rows-auto sm:gap-3",
             screens.length > 1 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1",
           )}
         >
@@ -66,7 +66,7 @@ export function VideoGrid() {
   return (
     <div
       className={cn(
-        "grid min-h-0 flex-1 gap-2 sm:gap-3",
+        "grid auto-rows-fr min-h-0 flex-1 gap-2 sm:auto-rows-auto sm:gap-3",
         gridColumns(orderedCameras.length),
         orderedCameras.length === 1 && "mx-auto w-full max-w-5xl",
       )}
@@ -74,7 +74,7 @@ export function VideoGrid() {
       {orderedCameras.map((trackRef) => (
         <div
           key={`camera-${trackRef.participant.identity}`}
-          className="min-h-[7rem]"
+          className="min-h-0 sm:min-h-[7rem]"
         >
           <VideoTile trackRef={trackRef} />
         </div>

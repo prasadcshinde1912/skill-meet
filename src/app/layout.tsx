@@ -32,6 +32,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#fbf7ee",
   colorScheme: "light",
+  // Let the app paint edge-to-edge so the safe-area insets used by the meeting
+  // room and mobile headers resolve on notched devices.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

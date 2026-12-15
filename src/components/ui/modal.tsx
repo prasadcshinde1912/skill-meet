@@ -56,7 +56,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby="modal-title"
         className={cn(
-          "relative z-10 w-full max-w-md animate-fade-up rounded-t-3xl border border-white/10 bg-ink-900 p-6 text-cream-50 shadow-lift sm:rounded-3xl",
+          "relative z-10 max-h-[calc(100dvh-0.75rem)] w-full max-w-md animate-fade-up overflow-y-auto overscroll-contain rounded-t-3xl border border-white/10 bg-ink-900 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-cream-50 shadow-lift scrollbar-slim sm:max-h-[calc(100dvh-3rem)] sm:rounded-3xl sm:pb-6",
           className,
         )}
       >

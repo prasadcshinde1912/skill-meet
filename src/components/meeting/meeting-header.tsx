@@ -37,7 +37,7 @@ export function MeetingHeader({
   const status = connectionStatus(connectionState);
 
   return (
-    <header className="relative z-20 flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-ink-950/50 px-3 py-2.5 backdrop-blur sm:px-5 sm:py-3">
+    <header className="relative z-20 flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-ink-950/50 px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur sm:px-5 sm:pb-3 sm:pt-[max(0.75rem,env(safe-area-inset-top))]">
       <div className="flex min-w-0 items-center gap-3">
         <LogoMark className="size-8 rounded-[9px] sm:size-9 sm:rounded-[11px]" />
         <div className="min-w-0">

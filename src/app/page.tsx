@@ -260,7 +260,7 @@ export default async function HomePage() {
       >
         <div className="overflow-hidden rounded-[30px] bg-ink-950 text-cream-50 shadow-lift">
           <div className="grid gap-10 p-6 sm:p-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:p-14">
-            <div>
+            <div className="min-w-0">
               <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brass-400">
                 <ShieldCheck className="size-4" aria-hidden="true" />
                 Security & trust
@@ -280,22 +280,28 @@ export default async function HomePage() {
               <ul className="mt-7 space-y-3 text-[13px] text-cream-200">
                 <li className="flex items-start gap-2.5">
                   <KeyRound className="mt-0.5 size-4 shrink-0 text-brass-400" aria-hidden="true" />
-                  API secrets stay in server-only environment variables.
+                  <span className="min-w-0">
+                    API secrets stay in server-only environment variables.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brass-400" aria-hidden="true" />
-                  Room existence, input shape, access mode and token grants are
-                  validated server-side on every join.
+                  <span className="min-w-0">
+                    Room existence, input shape, access mode and token grants are
+                    validated server-side on every join.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <UserRoundCheck className="mt-0.5 size-4 shrink-0 text-brass-400" aria-hidden="true" />
-                  Supabase sessions are verified with <code>auth.getUser()</code>{" "}
-                  — a cookie alone never grants access.
+                  <span className="min-w-0">
+                    Supabase sessions are verified with <code>auth.getUser()</code>{" "}
+                    — a cookie alone never grants access.
+                  </span>
                 </li>
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-white/[0.045] p-5 sm:p-6">
+            <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.045] p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
                 <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-cream-400">
                   Current access model
@@ -321,7 +327,9 @@ export default async function HomePage() {
                         <span className="block h-px w-2 bg-current" />
                       )}
                     </span>
-                    <span className={item.done ? "text-cream-200" : "text-cream-400"}>
+                    <span
+                      className={`min-w-0 ${item.done ? "text-cream-200" : "text-cream-400"}`}
+                    >
                       {item.label}
                     </span>
                   </li>

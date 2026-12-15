@@ -43,7 +43,7 @@ export function WaitingRoom({
 
   return (
     <div className="meeting-surface flex min-h-dvh flex-col text-cream-50">
-      <header className="flex items-center justify-between gap-4 px-4 py-4 sm:px-6">
+      <header className="flex items-center justify-between gap-4 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
         <Link href="/" className="rounded-lg" aria-label="SkillSwaps Meet home">
           <Logo tone="light" />
         </Link>
@@ -62,7 +62,7 @@ export function WaitingRoom({
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 pb-12 pt-2 sm:px-6">
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-2 sm:px-6">
         <div className="rounded-[26px] border border-white/10 bg-ink-900/85 p-6 text-center shadow-lift backdrop-blur sm:p-9">
           <span
             className={cn(
@@ -84,7 +84,7 @@ export function WaitingRoom({
           <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.18em] text-brass-400">
             {content.eyebrow}
           </p>
-          <h1 className="mt-2 font-display text-3xl font-semibold leading-tight tracking-[-0.025em] sm:text-4xl">
+          <h1 className="mt-2 font-display text-[clamp(1.6rem,7vw,1.875rem)] font-semibold leading-tight tracking-[-0.025em] sm:text-4xl">
             {content.title}
           </h1>
           <p className="mx-auto mt-3 max-w-sm text-[13px] leading-relaxed text-cream-400">
@@ -93,24 +93,24 @@ export function WaitingRoom({
 
           <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-left">
             <div className="flex items-center justify-between gap-4">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-cream-500">
+              <span className="shrink-0 text-[11px] uppercase tracking-[0.12em] text-cream-500">
                 Meeting
               </span>
-              <span className="max-w-[14rem] truncate text-[12px] font-medium text-cream-100">
+              <span className="min-w-0 max-w-[14rem] truncate text-[12px] font-medium text-cream-100">
                 {title}
               </span>
             </div>
             <div className="mt-2.5 flex items-center justify-between gap-4">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-cream-500">
+              <span className="shrink-0 text-[11px] uppercase tracking-[0.12em] text-cream-500">
                 Joining as
               </span>
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-cream-100">
-                <UserCheck className="size-3.5 text-sage-400" aria-hidden="true" />
-                {participantName}
+              <span className="inline-flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-cream-100">
+                <UserCheck className="size-3.5 shrink-0 text-sage-400" aria-hidden="true" />
+                <span className="truncate">{participantName}</span>
               </span>
             </div>
             <div className="mt-2.5 flex items-center justify-between gap-4">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-cream-500">
+              <span className="shrink-0 text-[11px] uppercase tracking-[0.12em] text-cream-500">
                 State
               </span>
               <span

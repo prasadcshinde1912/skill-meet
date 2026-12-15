@@ -567,7 +567,7 @@ export function MeetingRoom({
             className="mt-0.5 size-3.5 shrink-0"
             aria-hidden="true"
           />
-          <p className="flex-1">{mediaWarning}</p>
+          <p className="min-w-0 flex-1">{mediaWarning}</p>
           <button
             type="button"
             onClick={onDismissMediaWarning}

@@ -517,7 +517,7 @@ export function MeetingLobby({
             )}
           </div>
 
-          <div className="mt-5 flex items-center justify-between gap-3 border-t border-ink-950/10 pt-4 text-[11px] text-ink-400">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-ink-950/10 pt-4 text-[11px] text-ink-400">
             <span>Powered by LiveKit WebRTC</span>
             <Link
               href="/#security"

@@ -77,7 +77,7 @@ export function ChatPanel({
                 key={message.id}
                 className={cn("flex gap-2", isOwn && "flex-row-reverse")}
               >
-                <span className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-[9px] font-semibold text-cream-200 ring-1 ring-inset ring-white/10">
+                <span className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-[10px] font-semibold text-cream-200 ring-1 ring-inset ring-white/10">
                   {getInitials(senderName)}
                 </span>
                 <div
@@ -132,7 +132,7 @@ export function ChatPanel({
             placeholder="Message everyone…"
             maxLength={MAX_CHAT_MESSAGE_LENGTH}
             autoComplete="off"
-            className="h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-3 text-[13px] text-cream-50 outline-none transition-colors placeholder:text-cream-500 focus:border-brass-400/50 focus:bg-white/[0.08]"
+            className="h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-3 text-base text-cream-50 outline-none transition-colors placeholder:text-cream-500 focus:border-brass-400/50 focus:bg-white/[0.08] sm:text-[13px]"
           />
           <button
             type="submit"

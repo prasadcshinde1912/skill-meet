@@ -17,7 +17,7 @@ export function AuthPage({ children }: { children: ReactNode }) {
             Your account
           </span>
 
-          <h1 className="mt-6 font-display text-[2.7rem] font-semibold leading-[1.03] tracking-[-0.035em] text-ink-950 sm:text-5xl">
+          <h1 className="mt-6 font-display text-[clamp(2rem,9vw,2.7rem)] font-semibold leading-[1.03] tracking-[-0.035em] text-ink-950 sm:text-5xl">
             One account for every{" "}
             <em className="font-medium italic text-brass-600">conversation</em>.
           </h1>

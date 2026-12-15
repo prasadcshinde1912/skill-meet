@@ -160,7 +160,7 @@ function PanelTab({
       <Icon className="size-3.5" aria-hidden="true" />
       {label}
       {badge > 0 ? (
-        <span className="inline-flex min-w-4 items-center justify-center rounded-full bg-brass-400 px-1 text-[9px] font-semibold text-ink-950">
+        <span className="inline-flex min-w-4 items-center justify-center rounded-full bg-brass-400 px-1 text-[10px] font-semibold text-ink-950">
           {badge > 99 ? "99+" : badge}
         </span>
       ) : null}

@@ -13,7 +13,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       <input
         ref={ref}
         className={cn(
-          "h-11 w-full rounded-xl border px-3.5 text-sm transition-colors duration-150 outline-none",
+          "h-11 w-full rounded-xl border px-3.5 text-base transition-colors duration-150 outline-none sm:text-sm",
           "disabled:cursor-not-allowed disabled:opacity-60",
           tone === "light"
             ? "border-ink-950/15 bg-white/70 text-ink-950 placeholder:text-ink-400 focus:border-ink-950/40 focus:bg-white"

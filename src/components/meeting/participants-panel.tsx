@@ -76,7 +76,7 @@ export function ParticipantsPanel({
   });
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto scrollbar-slim lg:overflow-hidden">
       <div className="border-b border-white/10 p-3.5">
         <div className="flex items-center gap-2">
           <span className="inline-flex size-8 items-center justify-center rounded-lg bg-white/[0.06] text-cream-300 ring-1 ring-inset ring-white/10">
@@ -175,7 +175,7 @@ export function ParticipantsPanel({
                     className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-[9px] font-semibold text-cream-200 ring-1 ring-inset ring-white/10">
+                      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-[10px] font-semibold text-cream-200 ring-1 ring-inset ring-white/10">
                         {getInitials(request.displayName)}
                       </span>
                       <p className="min-w-0 flex-1 truncate text-[12px] font-medium text-cream-100">
@@ -264,7 +264,7 @@ export function ParticipantsPanel({
         </>
       ) : null}
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2 scrollbar-slim">
+      <div className="px-2 py-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:scrollbar-slim">
         <p className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-cream-500">
           In the room · {ordered.length}
         </p>
@@ -303,12 +303,12 @@ export function ParticipantsPanel({
                   <p className="flex items-center gap-1.5 truncate text-[12px] font-medium text-cream-100">
                     <span className="truncate">{name}</span>
                     {participant.isLocal ? (
-                      <span className="shrink-0 rounded bg-white/10 px-1 py-0.5 text-[9px] font-medium uppercase tracking-wide text-cream-400">
+                      <span className="shrink-0 rounded bg-white/10 px-1 py-0.5 text-[10px] font-medium uppercase tracking-wide text-cream-400">
                         You
                       </span>
                     ) : null}
                     {isHost && participant.isLocal ? (
-                      <span className="shrink-0 rounded bg-brass-400/20 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-brass-300">
+                      <span className="shrink-0 rounded bg-brass-400/20 px-1 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brass-300">
                         Host
                       </span>
                     ) : null}

@@ -61,7 +61,7 @@ export function MeetingState({
 
   return (
     <div className="meeting-surface flex min-h-dvh flex-col text-cream-50">
-      <header className="flex items-center justify-between px-4 py-4 sm:px-6">
+      <header className="flex items-center justify-between px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
         <Link href="/" className="rounded-lg" aria-label="SkillSwaps Meet home">
           <Logo tone="light" />
         </Link>
@@ -74,7 +74,7 @@ export function MeetingState({
         </Link>
       </header>
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-12">
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 pb-[max(3rem,env(safe-area-inset-bottom))] pt-12">
         <div className="rounded-3xl border border-white/10 bg-ink-900/80 p-6 shadow-lift sm:p-9">
           <span className="inline-flex items-center gap-2 rounded-full border border-brass-400/25 bg-brass-400/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-brass-300">
             {content.eyebrow}
@@ -88,9 +88,9 @@ export function MeetingState({
           </p>
 
           {roomName ? (
-            <p className="mt-5 inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-xs text-cream-300">
-              <LockKeyhole className="size-3.5 text-cream-500" aria-hidden="true" />
-              {roomName}
+            <p className="mt-5 inline-flex max-w-full items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-xs text-cream-300">
+              <LockKeyhole className="size-3.5 shrink-0 text-cream-500" aria-hidden="true" />
+              <span className="min-w-0 truncate">{roomName}</span>
             </p>
           ) : null}
 

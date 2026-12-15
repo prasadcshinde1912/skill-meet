@@ -5,12 +5,12 @@ import { Logo } from "@/components/brand/logo";
 export default function NotFound() {
   return (
     <div className="flex min-h-dvh flex-col bg-cream-50">
-      <header className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
+      <header className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-8">
         <Link href="/" aria-label="SkillSwaps Meet home">
           <Logo />
         </Link>
       </header>
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-5 pb-20">
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-5 pb-[max(5rem,env(safe-area-inset-bottom))]">
         <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-ink-950 text-cream-50">
           <Compass className="size-5" aria-hidden="true" />
         </span>

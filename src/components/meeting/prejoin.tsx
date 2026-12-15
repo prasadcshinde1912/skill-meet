@@ -82,7 +82,7 @@ export function PreJoin({
 
   return (
     <div className="meeting-surface flex min-h-dvh flex-col text-cream-50">
-      <header className="flex items-center justify-between gap-4 px-4 py-4 sm:px-6">
+      <header className="flex items-center justify-between gap-4 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
         <Link href="/" className="rounded-lg" aria-label="SkillSwaps Meet home">
           <Logo tone="light" />
         </Link>
@@ -101,7 +101,7 @@ export function PreJoin({
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pb-10 pt-2 sm:px-6 lg:pt-4">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 lg:pt-4">
         <div className="grid items-center gap-7 lg:grid-cols-[1.12fr_0.88fr] lg:gap-12">
           <div>
             <div className="relative aspect-video overflow-hidden rounded-[26px] border border-white/10 bg-ink-850 shadow-lift">
@@ -145,9 +145,9 @@ export function PreJoin({
                     <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-cream-50/10 text-[11px] font-semibold text-cream-100 ring-1 ring-inset ring-white/15">
                       {name.trim() ? getInitials(name) : "You"}
                     </span>
-                    <span className="truncate text-sm font-medium text-cream-50">
-                      {name.trim() || "Your name"}
-                      <span className="ml-1.5 text-xs font-normal text-cream-400">
+                    <span className="flex min-w-0 items-baseline gap-1.5 text-sm font-medium text-cream-50">
+                      <span className="truncate">{name.trim() || "Your name"}</span>
+                      <span className="shrink-0 text-xs font-normal text-cream-400">
                         (You)
                       </span>
                     </span>
@@ -181,7 +181,7 @@ export function PreJoin({
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brass-400">
               Pre-join check
             </p>
-            <h1 className="mt-2 font-display text-3xl font-semibold leading-tight tracking-[-0.025em] sm:text-4xl">
+            <h1 className="mt-2 font-display text-[clamp(1.6rem,7vw,1.875rem)] font-semibold leading-tight tracking-[-0.025em] sm:text-4xl">
               {title}
             </h1>
             <p className="mt-2 text-[13px] text-cream-400">

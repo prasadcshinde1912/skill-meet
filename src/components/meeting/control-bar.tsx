@@ -311,7 +311,7 @@ export function ControlBar({
           />
         ) : null}
 
-        <div className="flex items-center gap-1 rounded-2xl border border-white/10 glass-dark p-1.5 shadow-lift sm:gap-1.5 sm:p-2">
+        <div className="flex items-center gap-0.5 rounded-2xl border border-white/10 glass-dark p-1 shadow-lift sm:gap-1.5 sm:p-2">
           <ControlButton
             label={
               isMicrophoneModerated
@@ -388,7 +388,7 @@ export function ControlBar({
           <button
             type="button"
             onClick={onLeave}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-danger-500 px-3 text-[13px] font-medium text-white transition-colors hover:bg-danger-600 sm:h-11 sm:px-4"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-danger-500 px-2.5 text-[13px] font-medium text-white transition-colors hover:bg-danger-600 min-[360px]:h-10 min-[360px]:px-3 sm:h-11 sm:px-4"
             aria-label="Leave meeting"
           >
             <PhoneOff className="size-[18px]" aria-hidden="true" />
@@ -475,7 +475,7 @@ function ControlButton({
       aria-pressed={pressed}
       title={label}
       className={cn(
-        "relative inline-flex size-10 items-center justify-center rounded-xl transition-colors sm:size-11",
+        "relative inline-flex size-9 items-center justify-center rounded-xl transition-colors min-[360px]:size-10 sm:size-11",
         tone === "default" &&
           "bg-white/[0.05] text-cream-100 hover:bg-white/[0.12]",
         tone === "off" &&
@@ -493,7 +493,7 @@ function ControlButton({
         <Icon className="size-[18px]" aria-hidden="true" />
       )}
       {badge > 0 ? (
-        <span className="absolute -right-0.5 -top-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-brass-400 px-1 text-[9px] font-semibold leading-4 text-ink-950 ring-2 ring-ink-900">
+        <span className="absolute -right-0.5 -top-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-brass-400 px-1 text-[10px] font-semibold leading-4 text-ink-950 ring-2 ring-ink-900">
           {badge > 9 ? "9+" : badge}
         </span>
       ) : null}

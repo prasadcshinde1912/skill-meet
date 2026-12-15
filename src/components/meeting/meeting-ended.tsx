@@ -14,13 +14,13 @@ export function MeetingEnded({
 }) {
   return (
     <div className="meeting-surface flex min-h-dvh flex-col text-cream-50">
-      <header className="flex items-center justify-between px-4 py-4 sm:px-6">
+      <header className="flex items-center justify-between px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
         <Link href="/" className="rounded-lg" aria-label="SkillSwaps Meet home">
           <Logo tone="light" />
         </Link>
       </header>
 
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-5 py-10">
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-10">
         <div className="rounded-3xl border border-white/10 bg-ink-900/80 p-6 text-center shadow-lift sm:p-10">
           <span className="mx-auto inline-flex size-14 items-center justify-center rounded-2xl bg-white/[0.06] text-cream-200 ring-1 ring-inset ring-white/10">
             <DoorOpen className="size-6" aria-hidden="true" />

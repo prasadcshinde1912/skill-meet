@@ -245,7 +245,7 @@ export default async function AccountPage() {
                             <p className="truncate text-[13px] font-semibold text-ink-950">
                               {meeting.title}
                             </p>
-                            <p className="mt-0.5 font-mono text-[10px] text-ink-400">
+                            <p className="mt-0.5 truncate font-mono text-[10px] text-ink-400">
                               {meeting.roomName}
                             </p>
                           </div>

@@ -10,7 +10,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-cream-50 px-5 text-center">
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-cream-50 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] text-center">
       <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-danger-500/10 text-danger-600">
         <AlertTriangle className="size-5" aria-hidden="true" />
       </span>

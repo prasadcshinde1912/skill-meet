@@ -92,6 +92,10 @@
   html {
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
+    /* Keep browser text autosizing from inflating labels and controls on
+       mobile Safari (which is a common source of clipped text). */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
@@ -101,6 +105,9 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* Only long, unbreakable strings (URLs, invite codes, emails) are affected;
+       normal words still wrap at their natural boundaries. */
+    overflow-wrap: break-word;
   }
 
   ::selection {
