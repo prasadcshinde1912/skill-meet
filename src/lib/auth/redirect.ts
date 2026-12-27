@@ -30,7 +30,7 @@ function parseInternalPath(value: string | null | undefined): string | null {
     return null;
   }
 
-  if (parsed.origin !== "https://skillswaps.invalid") return null;
+  if (parsed.origin !== "https://skillswaps.invalid" || parsed.pathname.startsWith("//")) return null;
 
   return `${parsed.pathname}${parsed.search}${parsed.hash}`;
 }

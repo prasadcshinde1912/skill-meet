@@ -15,8 +15,8 @@ const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
   "email",
 ]);
 
-function errorRedirect(request: NextRequest, code: string, next: string) {
-  const url = new URL("/login", getRequestSiteOrigin(request));
+function errorRedirect(origin: string, code: string, next: string) {
+  const url = new URL("/login", origin);
   url.searchParams.set("error", code);
   url.searchParams.set("next", next);
   return NextResponse.redirect(url);
@@ -32,25 +32,26 @@ function errorRedirect(request: NextRequest, code: string, next: string) {
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const origin = getRequestSiteOrigin(request);
+  if (!origin) return new NextResponse(null, { status: 503 });
   const code = url.searchParams.get("code");
   const tokenHash = url.searchParams.get("token_hash");
   const type = url.searchParams.get("type");
   const next = safeCallbackPath(url.searchParams.get("next"), "/account");
 
   if (url.searchParams.get("error") || url.searchParams.get("error_code")) {
-    return errorRedirect(request, "link-invalid", next);
+    return errorRedirect(origin, "link-invalid", next);
   }
 
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return errorRedirect(request, "not-configured", next);
+    return errorRedirect(origin, "not-configured", next);
   }
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
       console.error("[auth/callback] Code exchange failed:", error.code);
-      return errorRedirect(request, "link-invalid", next);
+      return errorRedirect(origin, "link-invalid", next);
     }
     return NextResponse.redirect(new URL(next, origin));
   }
@@ -62,10 +63,10 @@ export async function GET(request: NextRequest) {
     });
     if (error) {
       console.error("[auth/callback] OTP verification failed:", error.code);
-      return errorRedirect(request, "link-invalid", next);
+      return errorRedirect(origin, "link-invalid", next);
     }
     return NextResponse.redirect(new URL(next, origin));
   }
 
-  return errorRedirect(request, "link-invalid", next);
+  return errorRedirect(origin, "link-invalid", next);
 }

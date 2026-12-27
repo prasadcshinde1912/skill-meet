@@ -2,9 +2,7 @@
  * Public Supabase configuration.
  *
  * Only the project URL and the publishable/anon key belong in the browser.
- * The service-role key is intentionally NOT part of this project: every
- * database read/write uses the signed-in user's session and row-level
- * security, and every authentication decision is verified on the server.
+ * Privileged meeting storage uses a separate server-only client.
  *
  * This module is safe to import from client components. It never reads
  * server-only secrets.
@@ -50,6 +48,18 @@ function hasUnsafeCharacters(value: string): boolean {
   return /[\s\u0000-\u001f\u007f]/.test(value);
 }
 
+// Shape check only. Supabase verifies credentials; never use decoded claims
+// from an unverified token for authorization.
+export function isPublicKey(key: string) {
+  if (/^sb_publishable_[\w-]{20,}$/.test(key)) return true;
+  if (!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(key)) return false;
+  try {
+    return JSON.parse(atob(key.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).role === "anon";
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Returns the validated public Supabase config, or null when it is missing,
  * still a placeholder, or malformed. Callers must show a setup state instead
@@ -62,10 +72,12 @@ export function getSupabaseConfig(): SupabasePublicConfig | null {
 
   if (!rawUrl || !anonKey) return null;
   if (isPlaceholder(rawUrl) || isPlaceholder(anonKey)) return null;
-  if (hasUnsafeCharacters(anonKey) || anonKey.length < 20) return null;
+  if (hasUnsafeCharacters(anonKey) || !isPublicKey(anonKey)) return null;
 
   try {
     const parsed = new URL(rawUrl);
+    if (parsed.username || parsed.password || parsed.search || parsed.hash || parsed.pathname !== "/") return null;
+    if (process.env.NODE_ENV === "production" && parsed.protocol !== "https:") return null;
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
       return null;
     }

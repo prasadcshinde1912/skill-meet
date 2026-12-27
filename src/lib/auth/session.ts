@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getSupabaseConfig } from "@/lib/supabase/config";
 
 /**
  * Authentication integration point.
@@ -11,11 +12,10 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
  * Reading a cookie, trusting a client-provided user id or checking
  * `getSession()` without verification is never enough.
  *
- * When Supabase is not configured, the app explicitly falls back to guest
- * access instead of pretending an account system exists.
+ * Only an absent session is a guest. Failures must not downgrade access.
  */
 
-export type SessionProvider = "guest" | "supabase";
+export type SessionProvider = "guest" | "supabase" | "unavailable";
 
 export type SessionUser = {
   /** Stable authenticated user id, or null for guests. */
@@ -36,6 +36,24 @@ export function guestSession(): SessionUser {
   };
 }
 
+// With no session getUser() can return locally without contacting Auth.
+// Verify the configured public credential before issuing production guest
+// access, even when the separate server credential still works.
+export async function guestAuthAvailable() {
+  if (process.env.NODE_ENV !== "production") return true;
+  const config = getSupabaseConfig();
+  if (!config) return false;
+  try {
+    const response = await fetch(`${config.url}/auth/v1/settings`, {
+      headers: { apikey: config.anonKey }, redirect: "error",
+      cache: "no-store", signal: AbortSignal.timeout(4000),
+    });
+    return response.ok && typeof (await response.json()).disable_signup === "boolean";
+  } catch {
+    return false;
+  }
+}
+
 function readDisplayName(metadata: Record<string, unknown> | undefined) {
   const candidate = metadata?.full_name;
   if (typeof candidate !== "string") return null;
@@ -54,7 +72,10 @@ export const getCurrentUser = cache(async (): Promise<SessionUser> => {
   if (!supabase) return guestSession();
 
   const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) return guestSession();
+  if (error?.name === "AuthSessionMissingError") return guestSession();
+  if (error || !data.user || data.user.is_anonymous) {
+    return { ...guestSession(), provider: "unavailable" };
+  }
 
   const user = data.user;
 

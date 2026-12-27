@@ -62,6 +62,8 @@ function hasUnsafeCharacters(value: string): boolean {
 function normalizeUrl(raw: string): { serverUrl: string; apiUrl: string } | null {
   try {
     const parsed = new URL(raw.trim());
+    if (parsed.username || parsed.password || parsed.search || parsed.hash) return null;
+    if (process.env.NODE_ENV === "production" && !["wss:", "https:"].includes(parsed.protocol)) return null;
 
     // Reject the exact placeholder host from .env.example without blocking a
     // real project whose subdomain happens to start with "your-".
@@ -123,7 +125,8 @@ function inspectLiveKitEnv(): LiveKitEnvInspection {
       continue;
     }
 
-    if (isPlaceholder(value) || hasUnsafeCharacters(value)) {
+    if (isPlaceholder(value) || hasUnsafeCharacters(value) ||
+        (process.env.NODE_ENV === "production" && key === "LIVEKIT_API_SECRET" && value.length < 32)) {
       invalid.push(key);
     }
   }

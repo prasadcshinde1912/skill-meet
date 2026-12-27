@@ -55,7 +55,7 @@ export const roomNameSchema = z
 
 export const meetingAccessModeSchema = z.enum(MEETING_ACCESS_MODES);
 
-export const createMeetingSchema = z.object({
+export const createMeetingSchema = z.strictObject({
   title: z
     .string()
     .trim()
@@ -63,57 +63,53 @@ export const createMeetingSchema = z.object({
     .max(MEETING_TITLE_MAX_LENGTH, "Use 80 characters or fewer.")
     .refine(noControlCharacters, "Remove unsupported characters."),
   hostName: displayNameSchema,
-  accessMode: meetingAccessModeSchema.default("open"),
-  waitingRoomEnabled: z.boolean().default(true),
+  accessMode: meetingAccessModeSchema,
+  waitingRoomEnabled: z.boolean(),
 });
 
-export const waitingRequestCredentialsSchema = z.object({
+const secretSchema = z.string().regex(/^[a-f0-9]{64}$/);
+
+export const waitingRequestCredentialsSchema = z.strictObject({
+  roomName: roomNameSchema,
   requestId: z.string().uuid("The waiting-room request isn't valid."),
-  requestSecret: z
-    .string()
-    .min(16, "The waiting-room request isn't valid.")
-    .max(128, "The waiting-room request isn't valid."),
+  requestSecret: secretSchema,
 });
 
-export const joinMeetingSchema = z.object({
+export const joinMeetingSchema = z.strictObject({
   roomName: roomNameSchema,
   participantName: displayNameSchema,
   // Present only when an already-created waiting-room request is being
   // redeemed for a token. The secret is generated server-side.
   waitingRequestId: z.string().uuid().optional(),
-  waitingRequestSecret: z.string().min(16).max(128).optional(),
-});
+  waitingRequestSecret: secretSchema.optional(),
+}).refine(data => Boolean(data.waitingRequestId) === Boolean(data.waitingRequestSecret));
 
-const participantIdentitySchema = z
-  .string()
-  .trim()
-  .min(1, "Choose a participant.")
-  .max(120, "Choose a participant.");
+const participantIdentitySchema = z.union([z.uuid(), z.string().regex(/^guest_[a-f0-9]{64}$/)]);
 
 export const moderationActionSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("lock") }),
-  z.object({ action: z.literal("unlock") }),
-  z.object({
+  z.strictObject({ action: z.literal("lock") }),
+  z.strictObject({ action: z.literal("unlock") }),
+  z.strictObject({
     action: z.literal("admit"),
     requestId: z.string().uuid("The waiting-room request isn't valid."),
   }),
-  z.object({
+  z.strictObject({
     action: z.literal("reject"),
     requestId: z.string().uuid("The waiting-room request isn't valid."),
   }),
-  z.object({
+  z.strictObject({
     action: z.literal("remove"),
     identity: participantIdentitySchema,
   }),
-  z.object({
+  z.strictObject({
     action: z.literal("mute-participant"),
     identity: participantIdentitySchema,
   }),
-  z.object({
+  z.strictObject({
     action: z.literal("request-unmute"),
     identity: participantIdentitySchema,
   }),
-  z.object({ action: z.literal("mute-all") }),
+  z.strictObject({ action: z.literal("mute-all") }),
 ]);
 
 export type CreateMeetingInput = z.infer<typeof createMeetingSchema>;

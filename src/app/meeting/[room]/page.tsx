@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import { MeetingExperience } from "@/components/meeting/meeting-experience";
 import { MeetingState } from "@/components/meeting/meeting-state";
 import { authorizeRoomAccess } from "@/lib/auth/access";
@@ -32,6 +34,9 @@ export default async function MeetingPage({ params }: MeetingPageProps) {
   // Convenience for guests who paste a short code into the URL directly. The
   // canonical invite link still uses the internal room name.
   const invite = inviteCodeSchema.safeParse(rawRoom);
+  if (await checkRateLimit(await headers(), invite.success ? "resolve" : "page") !== 0) {
+    return <MeetingState kind="error" />;
+  }
   if (invite.success) {
     let resolvedRoom: string | null = null;
     try {
@@ -42,6 +47,7 @@ export default async function MeetingPage({ params }: MeetingPageProps) {
     if (resolvedRoom) {
       redirect(`/meeting/${resolvedRoom}`);
     }
+    return <MeetingState kind="not-found" roomName={rawRoom} />;
   }
 
   const normalized = rawRoom.toLowerCase();

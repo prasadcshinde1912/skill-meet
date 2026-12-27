@@ -1,4 +1,12 @@
 import type { NextConfig } from "next";
+import { isPublicKey } from "./src/lib/supabase/config";
+
+// NEXT_PUBLIC values are embedded at compile time, even if a runtime config
+// check would later refuse the key.
+const publicKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+if (publicKey && !isPublicKey(publicKey)) {
+  throw new Error("NEXT_PUBLIC_SUPABASE_ANON_KEY must be a public Supabase key.");
+}
 
 /**
  * Baseline security headers. A strict Content-Security-Policy is intentionally

@@ -1,6 +1,9 @@
 import "server-only";
 
 import { NextResponse } from "next/server";
+import type { z } from "zod";
+import { getRequestSiteOrigin } from "@/lib/site-url";
+import { checkRateLimit, type LimitScope } from "./rate-limit";
 
 export type ApiErrorBody = {
   error: {
@@ -37,54 +40,56 @@ export function noStoreJson<T>(body: T, init?: ResponseInit) {
   });
 }
 
-/**
- * Request identifier for rate limiting. In production behind a trusted proxy,
- * configure the proxy to overwrite these headers. Do not trust arbitrary
- * client-supplied values for security-critical decisions.
- */
-export function getClientIdentifier(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
-
-  return (
-    request.headers.get("x-real-ip")?.trim() ||
-    request.headers.get("cf-connecting-ip")?.trim() ||
-    "unknown"
-  );
+export function unavailable() {
+  return apiError(503, "MEETING_UNAVAILABLE", "Meetings are unavailable right now. Try again later.");
 }
 
-/**
- * Basic same-origin guard for JSON mutation endpoints. Browsers send Origin on
- * cross-origin fetch requests; rejecting mismatches protects against casual
- * CSRF attempts. This is defense-in-depth, not a replacement for real auth.
- */
-export function isSameOriginRequest(request: Request): boolean {
+export async function guardRequest(request: Request, scope: LimitScope) {
+  const expected = getRequestSiteOrigin(request);
+  if (!expected) return unavailable();
   const origin = request.headers.get("origin");
-  if (!origin) return true;
-
-  const forwardedHost = request.headers.get("x-forwarded-host");
-  const host = forwardedHost
-    ? forwardedHost.split(",")[0]?.trim()
-    : request.headers.get("host")?.trim();
-
-  if (!host) return false;
-
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
+  if ((origin !== null && origin !== expected) ||
+      (!origin && request.method === "POST" && process.env.NODE_ENV === "production") ||
+      request.headers.get("sec-fetch-site") === "cross-site") {
+    return apiError(403, "CROSS_ORIGIN_REQUEST", "This request was blocked.");
   }
+  const retry = await checkRateLimit(request.headers, scope);
+  if (retry === null) return unavailable();
+  if (!retry) return null;
+  const response = apiError(429, "RATE_LIMITED", `Too many attempts. Try again in ${retry} seconds.`);
+  response.headers.set("Retry-After", String(retry));
+  return response;
 }
 
-export function rejectCrossOrigin(request: Request) {
-  if (isSameOriginRequest(request)) return null;
-
-  return apiError(
-    403,
-    "CROSS_ORIGIN_REQUEST",
-    "This request was blocked because it did not come from this application.",
-  );
+export async function readInput<T>(
+  request: Request, scope: LimitScope, schema: z.ZodType<T>, max = 4000,
+): Promise<{ error: NextResponse } | { data: T }> {
+  const blocked = await guardRequest(request, scope);
+  if (blocked) return { error: blocked };
+  if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    return { error: apiError(415, "UNSUPPORTED_MEDIA_TYPE", "Send the request as JSON.") };
+  }
+  const large = () => ({ error: apiError(413, "PAYLOAD_TOO_LARGE", "The request is too large.") });
+  if (Number(request.headers.get("content-length")) > max) return large();
+  try {
+    const reader = request.body?.getReader();
+    if (!reader) throw new Error();
+    const bytes = new Uint8Array(max);
+    let size = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (size + value.length > max) {
+        void reader.cancel().catch(() => {});
+        return large();
+      }
+      bytes.set(value, size);
+      size += value.length;
+    }
+    const parsed = schema.safeParse(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, size))));
+    if (parsed.success) return { data: parsed.data };
+    return { error: apiError(400, "INVALID_INPUT", "Check the meeting details and try again.") };
+  } catch {
+    return { error: apiError(400, "INVALID_JSON", "The request body is not valid JSON.") };
+  }
 }

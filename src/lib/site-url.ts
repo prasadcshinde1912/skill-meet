@@ -71,11 +71,6 @@ function browserOrigin(): string | null {
   return toOrigin(origin);
 }
 
-function firstHeaderValue(value: string | null): string | null {
-  const first = value?.split(",")[0]?.trim();
-  return first ? first : null;
-}
-
 /** The validated `NEXT_PUBLIC_SITE_URL` origin, or null when unset/invalid. */
 export function getConfiguredSiteUrl(): string | null {
   return normalizeConfiguredOrigin(process.env.NEXT_PUBLIC_SITE_URL);
@@ -107,33 +102,14 @@ export function getSiteUrl(): string {
 /**
  * Site origin for server route handlers (the auth callback).
  *
- * Prefers a non-local `NEXT_PUBLIC_SITE_URL`, then the reverse-proxy headers
- * Vercel sets, then the request URL. This keeps redirects on the deployed
- * HTTPS host even if the environment variable has not been configured yet.
+ * Production redirects and origin checks require a pinned HTTPS origin.
  */
-export function getRequestSiteOrigin(request: SiteOriginRequest): string {
+export function getRequestSiteOrigin(request: SiteOriginRequest): string | null {
   const configured = getConfiguredSiteUrl();
-  if (configured && !isLocalOrigin(configured)) return configured;
-
-  const forwardedHost = firstHeaderValue(
-    request.headers.get("x-forwarded-host"),
-  );
-  const forwardedProto = firstHeaderValue(
-    request.headers.get("x-forwarded-proto"),
-  )?.toLowerCase();
-
-  if (
-    forwardedHost &&
-    (forwardedProto === "https" || forwardedProto === "http")
-  ) {
-    const forwarded = toOrigin(`${forwardedProto}://${forwardedHost}`);
-    if (forwarded && !isLocalOrigin(forwarded)) return forwarded;
+  if (process.env.NODE_ENV === "production") {
+    return configured && !isLocalOrigin(configured) ? configured : null;
   }
-
-  const requestOrigin = toOrigin(request.url);
-  if (requestOrigin && !isLocalOrigin(requestOrigin)) return requestOrigin;
-
-  return configured ?? requestOrigin ?? browserOrigin() ?? LOCAL_FALLBACK;
+  return new URL(request.url).origin;
 }
 
 /**

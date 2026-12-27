@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SessionUser } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isLocalDemo } from "@/lib/supabase/meetings";
 import type { MeetingAccessMode } from "@/lib/validation/meeting";
 
 /**
@@ -56,7 +57,8 @@ export function isRoomOwner(input: {
   user: SessionUser;
 }): boolean {
   return Boolean(
-    input.user.id && input.room.createdBy && input.user.id === input.room.createdBy,
+    isSupabaseConfigured() && input.user.provider === "supabase" &&
+    input.user.id && input.user.id === input.room.createdBy,
   );
 }
 
@@ -66,7 +68,12 @@ export async function authorizeRoomAccess(input: {
 }): Promise<RoomAccessDecision> {
   const { room, user } = input;
 
-  if (!room.name) return DENIED;
+  if (!room.name || user.provider === "unavailable") return DENIED;
+  if (!room.createdBy || !isSupabaseConfigured()) {
+    return isLocalDemo() && !room.createdBy && room.accessMode === "open"
+      ? { allowed: true, reason: "demo-open-access" }
+      : DENIED;
+  }
 
   // Ownership is verified against the server-written room metadata, not the
   // room id supplied by the browser.
@@ -94,13 +101,11 @@ export async function authorizeRoomAccess(input: {
 export async function authorizeRoomCreation(input: {
   user: SessionUser;
 }): Promise<RoomAccessDecision> {
-  if (input.user.id) {
+  if (isSupabaseConfigured() && input.user.provider === "supabase" && input.user.id) {
     return { allowed: true, reason: "owner-access" };
   }
 
-  // Preserve the existing guest-only demo when no auth provider is configured.
-  // Once Supabase is configured, creating a meeting requires a verified account.
-  if (!isSupabaseConfigured()) {
+  if (isLocalDemo()) {
     return { allowed: true, reason: "demo-open-access" };
   }
 

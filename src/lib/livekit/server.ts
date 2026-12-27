@@ -16,6 +16,8 @@ import {
   type LiveKitConfig,
 } from "@/lib/env";
 import { generateInviteCode } from "@/lib/meetings/invite-code";
+import { loadRoomLock } from "@/lib/meetings/repository";
+import { isLocalDemo } from "@/lib/supabase/meetings";
 import {
   encodeMeetingModerationMessage,
   MEETING_MODERATION_TOPIC,
@@ -24,9 +26,9 @@ import {
   MICROPHONE_MODERATION_MUTED,
 } from "@/lib/meetings/moderation";
 import {
-  inviteCodeSchema,
+  createMeetingSchema,
+  INVITE_CODE_PATTERN,
   meetingAccessModeSchema,
-  MEETING_TITLE_MAX_LENGTH,
   ROOM_NAME_PATTERN,
   type MeetingAccessMode,
 } from "@/lib/validation/meeting";
@@ -34,14 +36,15 @@ import {
 export type MeetingRoomDetails = {
   name: string;
   title: string;
-  createdAt: string | null;
+  id: string;
+  sid: string;
+  createdAt: string;
   createdBy: string | null;
   accessMode: MeetingAccessMode;
   waitingRoomEnabled: boolean;
   isLocked: boolean;
-  inviteCode: string | null;
+  inviteCode: string;
   numParticipants: number;
-  microphoneMutedIdentities: string[];
 };
 
 export type RoomParticipantState = {
@@ -53,21 +56,16 @@ export type RoomParticipantState = {
   microphoneModerated: boolean;
 };
 
-const MAX_MODERATED_IDENTITIES = 100;
-
-const roomMetadataSchema = z.object({
+// Immutable creation record. Mutable controls live only in PostgreSQL.
+const roomMetadataSchema = z.strictObject({
   app: z.literal("skillswaps-meet"),
-  title: z.string().min(1).max(MEETING_TITLE_MAX_LENGTH),
-  createdBy: z.string().max(120).optional(),
-  createdAt: z.string().optional(),
-  accessMode: meetingAccessModeSchema.optional(),
-  waitingRoomEnabled: z.boolean().optional(),
-  isLocked: z.boolean().optional(),
-  inviteCode: inviteCodeSchema.optional(),
-  microphoneMutedIdentities: z
-    .array(z.string().trim().min(1).max(120))
-    .max(MAX_MODERATED_IDENTITIES)
-    .optional(),
+  id: z.uuid(),
+  title: createMeetingSchema.shape.title,
+  createdBy: z.uuid().nullable(),
+  createdAt: z.iso.datetime(),
+  accessMode: meetingAccessModeSchema,
+  waitingRoomEnabled: z.boolean(),
+  inviteCode: z.string().regex(INVITE_CODE_PATTERN),
 });
 
 const ALL_PUBLISH_SOURCES: TrackSource[] = [
@@ -83,12 +81,6 @@ const MODERATED_PUBLISH_SOURCES: TrackSource[] = [
   TrackSource.SCREEN_SHARE_AUDIO,
 ];
 
-function normalizeIdentityList(identities: string[]): string[] {
-  return Array.from(
-    new Set(identities.map((identity) => identity.trim()).filter(Boolean)),
-  ).slice(0, MAX_MODERATED_IDENTITIES);
-}
-
 function buildPermission(
   participant: ParticipantInfo,
   canPublishMicrophone: boolean,
@@ -103,7 +95,7 @@ function buildPermission(
       : MODERATED_PUBLISH_SOURCES,
     hidden: current?.hidden ?? false,
     recorder: current?.recorder ?? false,
-    canUpdateMetadata: current?.canUpdateMetadata ?? true,
+    canUpdateMetadata: false,
     agent: current?.agent ?? false,
     canSubscribeMetrics: current?.canSubscribeMetrics ?? false,
     canManageAgentSession: current?.canManageAgentSession ?? false,
@@ -169,97 +161,33 @@ function requireConfig(): LiveKitConfig {
 }
 
 function roomService(config: LiveKitConfig): RoomServiceClient {
-  return new RoomServiceClient(config.apiUrl, config.apiKey, config.apiSecret);
+  return new RoomServiceClient(config.apiUrl, config.apiKey, config.apiSecret, { requestTimeout: 6 });
 }
 
-const MAX_LOGGED_ERROR_LENGTH = 500;
-
-function redact(value: string, secrets: string[]): string {
-  let result = value;
-  for (const secret of secrets) {
-    if (secret.length < 4) continue;
-    result = result.split(secret).join("[redacted]");
-  }
-  return result;
-}
-
-/**
- * Format an error for server logs without leaking API credentials or control
- * characters. The returned string is safe to log and is never sent to clients.
- */
+// SDK errors can include request URLs, headers, JWTs and participant data.
 export function safeLiveKitErrorMessage(error: unknown): string {
-  const config = getLiveKitConfig();
-  const raw =
-    error instanceof Error
-      ? `${error.name}: ${error.message}`
-      : typeof error === "string"
-        ? error
-        : "unknown error";
-
-  const secrets = config ? [config.apiKey, config.apiSecret] : [];
-  const sanitized = redact(raw, secrets)
-    .replace(/[\u0000-\u001f\u007f]+/g, " ")
-    .trim()
-    .slice(0, MAX_LOGGED_ERROR_LENGTH);
-
-  return sanitized || "unknown error";
+  return error instanceof LiveKitNotConfiguredError ? "not configured" : "provider operation failed";
 }
 
-function parseRoomMetadata(room: Room, fallbackTitle: string) {
-  const fallback = {
-    title: fallbackTitle,
-    createdBy: null,
-    createdAt: null,
-    accessMode: "open" as MeetingAccessMode,
-    waitingRoomEnabled: false,
-    isLocked: false,
-    inviteCode: null as string | null,
-    microphoneMutedIdentities: [] as string[],
-  };
-
-  if (!room.metadata) return fallback;
-
+function parseRoomMetadata(room: Room): MeetingRoomDetails | null {
+  if (!room.sid || room.maxParticipants !== 25 || !ROOM_NAME_PATTERN.test(room.name)) return null;
   try {
     const parsed = roomMetadataSchema.safeParse(JSON.parse(room.metadata));
-    if (!parsed.success) return fallback;
-
+    if (!parsed.success) return null;
+    const metadata = parsed.data;
+    if (isLocalDemo()) {
+      if (metadata.createdBy || metadata.accessMode !== "open" || metadata.waitingRoomEnabled) return null;
+    } else if (!metadata.createdBy) return null;
     return {
-      title: parsed.data.title,
-      createdBy: parsed.data.createdBy ?? null,
-      createdAt: parsed.data.createdAt ?? null,
-      // Rooms created before access modes existed are treated as open, which
-      // matches their original invite-link behavior.
-      accessMode: parsed.data.accessMode ?? ("open" as MeetingAccessMode),
-      // Legacy rooms predate host moderation and keep their original
-      // immediate-join behavior until a host explicitly opts in.
-      waitingRoomEnabled: parsed.data.waitingRoomEnabled ?? false,
-      isLocked: parsed.data.isLocked ?? false,
-      inviteCode: parsed.data.inviteCode ?? null,
-      microphoneMutedIdentities: normalizeIdentityList(
-        parsed.data.microphoneMutedIdentities ?? [],
-      ),
+      ...metadata,
+      name: room.name,
+      sid: room.sid,
+      numParticipants: room.numParticipants,
+      isLocked: false,
     };
   } catch {
-    return fallback;
+    return null;
   }
-}
-
-function toMeetingRoomDetails(
-  room: Room,
-  metadata: ReturnType<typeof parseRoomMetadata>,
-): MeetingRoomDetails {
-  return {
-    name: room.name,
-    title: metadata.title,
-    createdAt: metadata.createdAt,
-    createdBy: metadata.createdBy,
-    accessMode: metadata.accessMode,
-    waitingRoomEnabled: metadata.waitingRoomEnabled,
-    isLocked: metadata.isLocked,
-    inviteCode: metadata.inviteCode,
-    numParticipants: room.numParticipants ?? 0,
-    microphoneMutedIdentities: metadata.microphoneMutedIdentities,
-  };
 }
 
 /**
@@ -273,10 +201,10 @@ export function createRoomName(title: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 36)
+    .slice(0, 27)
     .replace(/-+$/g, "");
 
-  const suffix = randomBytes(5).toString("hex");
+  const suffix = randomBytes(16).toString("hex");
   const base = slug.length >= 2 ? slug : "meeting";
   const name = `ssm-${base}-${suffix}`;
 
@@ -289,36 +217,39 @@ export function createRoomName(title: string): string {
 }
 
 export async function createMeetingRoom(input: {
+  id: string;
   name: string;
   title: string;
   createdBy: string | null;
   accessMode: MeetingAccessMode;
   waitingRoomEnabled: boolean;
-  inviteCode: string | null;
+  inviteCode: string;
 }): Promise<MeetingRoomDetails> {
   const config = requireConfig();
-  const now = new Date().toISOString();
+  const metadata = JSON.stringify({
+    app: "skillswaps-meet",
+    id: input.id,
+    title: input.title,
+    createdBy: input.createdBy,
+    createdAt: new Date().toISOString(),
+    accessMode: input.accessMode,
+    waitingRoomEnabled: input.waitingRoomEnabled,
+    inviteCode: input.inviteCode,
+  });
 
   const room = await roomService(config).createRoom({
     name: input.name,
     emptyTimeout: 15 * 60,
     maxParticipants: 25,
-    metadata: JSON.stringify({
-      app: "skillswaps-meet",
-      title: input.title,
-      createdBy: input.createdBy ?? undefined,
-      createdAt: now,
-      accessMode: input.accessMode,
-      waitingRoomEnabled: input.waitingRoomEnabled,
-      isLocked: false,
-      inviteCode: input.inviteCode ?? undefined,
-      microphoneMutedIdentities: [],
-    }),
+    metadata,
   });
 
-  const metadata = parseRoomMetadata(room, input.title);
-
-  return toMeetingRoomDetails(room, metadata);
+  // CreateRoom can return an existing room on collision.
+  const details = parseRoomMetadata(room);
+  if (!details || room.name !== input.name || room.metadata !== metadata) {
+    throw new Error("Room creation conflict");
+  }
+  return details;
 }
 
 /** Look up an active room by name. Returns null when it does not exist. */
@@ -330,9 +261,10 @@ export async function findMeetingRoom(
   const room = rooms.find((candidate) => candidate.name === name);
   if (!room) return null;
 
-  const metadata = parseRoomMetadata(room, name);
-
-  return toMeetingRoomDetails(room, metadata);
+  const details = parseRoomMetadata(room);
+  if (!details || isLocalDemo()) return details;
+  const locked = await loadRoomLock(details);
+  return locked === null ? null : { ...details, isLocked: locked };
 }
 
 /**
@@ -348,10 +280,8 @@ export async function findMeetingRoomByInviteCode(
   const rooms = await roomService(config).listRooms();
 
   for (const room of rooms) {
-    const metadata = parseRoomMetadata(room, room.name);
-    if (metadata.inviteCode === normalized) {
-      return toMeetingRoomDetails(room, metadata);
-    }
+    const metadata = parseRoomMetadata(room);
+    if (metadata?.inviteCode === normalized) return metadata;
   }
 
   return null;
@@ -368,8 +298,8 @@ export async function createAvailableInviteCode(): Promise<string> {
   const used = new Set<string>();
 
   for (const room of rooms) {
-    const metadata = parseRoomMetadata(room, room.name);
-    if (metadata.inviteCode) used.add(metadata.inviteCode);
+    const metadata = parseRoomMetadata(room);
+    if (metadata) used.add(metadata.inviteCode);
   }
 
   for (let attempt = 0; attempt < 20; attempt += 1) {
@@ -380,100 +310,9 @@ export async function createAvailableInviteCode(): Promise<string> {
   throw new Error("Could not allocate a unique invite code.");
 }
 
-function readRawRoomMetadata(room: Room, fallbackTitle: string) {
-  const fallback = {
-    app: "skillswaps-meet" as const,
-    title: fallbackTitle,
-    createdBy: undefined as string | undefined,
-    createdAt: undefined as string | undefined,
-    accessMode: "open" as MeetingAccessMode,
-    waitingRoomEnabled: false,
-    isLocked: false,
-    inviteCode: undefined as string | undefined,
-    microphoneMutedIdentities: [] as string[],
-  };
-
-  if (!room.metadata) return fallback;
-
-  try {
-    const raw = JSON.parse(room.metadata) as Record<string, unknown>;
-    const parsed = roomMetadataSchema.safeParse(raw);
-    if (!parsed.success) return fallback;
-
-    return {
-      ...raw,
-      app: "skillswaps-meet" as const,
-      title: parsed.data.title,
-      createdBy: parsed.data.createdBy,
-      createdAt: parsed.data.createdAt,
-      accessMode: parsed.data.accessMode ?? ("open" as MeetingAccessMode),
-      waitingRoomEnabled: parsed.data.waitingRoomEnabled ?? false,
-      isLocked: parsed.data.isLocked ?? false,
-      microphoneMutedIdentities: normalizeIdentityList(
-        parsed.data.microphoneMutedIdentities ?? [],
-      ),
-    };
-  } catch {
-    return fallback;
-  }
-}
-
 /**
- * Update trusted server-side room controls. Room metadata is writable only by
- * the server SDK, so a participant cannot grant themselves host controls or
- * unlock a meeting by editing client state.
- */
-export async function updateMeetingRoomControls(
-  name: string,
-  patch: {
-    isLocked?: boolean;
-    waitingRoomEnabled?: boolean;
-    microphoneMutedIdentities?: string[];
-  },
-): Promise<MeetingRoomDetails | null> {
-  const config = requireConfig();
-  const service = roomService(config);
-  const rooms = await service.listRooms([name]);
-  const room = rooms.find((candidate) => candidate.name === name);
-  if (!room) return null;
-
-  const metadata = readRawRoomMetadata(room, name);
-  const next = {
-    ...metadata,
-    ...(patch.isLocked === undefined ? {} : { isLocked: patch.isLocked }),
-    ...(patch.waitingRoomEnabled === undefined
-      ? {}
-      : { waitingRoomEnabled: patch.waitingRoomEnabled }),
-    ...(patch.microphoneMutedIdentities === undefined
-      ? {}
-      : {
-          microphoneMutedIdentities: normalizeIdentityList(
-            patch.microphoneMutedIdentities,
-          ),
-        }),
-    updatedAt: new Date().toISOString(),
-  };
-
-  const updated = await service.updateRoomMetadata(name, JSON.stringify(next));
-  const parsed = parseRoomMetadata(updated, metadata.title);
-
-  return toMeetingRoomDetails(updated, parsed);
-}
-
-/** Check that an identity is currently connected to the room. */
-export async function roomHasParticipant(
-  name: string,
-  identity: string,
-): Promise<boolean> {
-  const config = requireConfig();
-  const participants = await roomService(config).listParticipants(name);
-  return participants.some((participant) => participant.identity === identity);
-}
-
-/**
- * Disconnect a participant and revoke tokens issued before removal. Existing
- * media sessions are terminated by LiveKit; a removed participant cannot use
- * the same token to reconnect.
+ * Disconnect and request revocation including tokens issued this second.
+ * Provider support for revocation is required to invalidate existing JWTs.
  */
 export async function removeRoomParticipant(
   name: string,
@@ -481,7 +320,7 @@ export async function removeRoomParticipant(
 ): Promise<void> {
   const config = requireConfig();
   await roomService(config).removeParticipant(name, identity, {
-    revokeTokenTs: BigInt(Math.floor(Date.now() / 1000)),
+    revokeTokenTs: BigInt(Math.floor(Date.now() / 1000) + 1),
   });
 }
 
@@ -602,28 +441,6 @@ export async function requestParticipantUnmute(
 }
 
 /**
- * Persist microphone moderation in trusted room metadata so a participant who
- * reconnects with the same identity cannot regain microphone permission from a
- * fresh token. Guest identities are random per join, so a guest who leaves and
- * rejoins appears as a new participant.
- */
-export async function updateRoomMicrophoneModeration(
-  name: string,
-  patch: { mute?: string[]; allow?: string[]; replace?: string[] },
-): Promise<MeetingRoomDetails | null> {
-  const details = await findMeetingRoom(name);
-  if (!details) return null;
-
-  const next = new Set(patch.replace ?? details.microphoneMutedIdentities);
-  for (const identity of patch.mute ?? []) next.add(identity);
-  for (const identity of patch.allow ?? []) next.delete(identity);
-
-  return updateMeetingRoomControls(name, {
-    microphoneMutedIdentities: Array.from(next),
-  });
-}
-
-/**
  * Mint a short-lived participant token scoped to a single room.
  * No room-admin or room-create grants are issued to meeting participants.
  *
@@ -635,15 +452,15 @@ export async function createParticipantToken(input: {
   roomName: string;
   identity: string;
   displayName: string;
-  canPublishMicrophone?: boolean;
+  canPublishMicrophone: boolean;
 }): Promise<string> {
   const config = requireConfig();
-  const canPublishMicrophone = input.canPublishMicrophone !== false;
+  const canPublishMicrophone = input.canPublishMicrophone === true;
 
   const token = new AccessToken(config.apiKey, config.apiSecret, {
     identity: input.identity,
     name: input.displayName,
-    ttl: "2h",
+    ttl: 60,
     metadata: JSON.stringify({
       app: "skillswaps-meet",
       role: "participant",
@@ -666,7 +483,7 @@ export async function createParticipantToken(input: {
     canPublish: true,
     canSubscribe: true,
     canPublishData: true,
-    canUpdateOwnMetadata: true,
+    canUpdateOwnMetadata: false,
     ...(canPublishMicrophone
       ? {}
       : {
