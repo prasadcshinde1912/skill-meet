@@ -2,10 +2,8 @@
 
 import * as React from "react";
 import { MessagesSquare, Users, X } from "lucide-react";
-import type {
-  ReceivedChatMessage,
-} from "@livekit/components-react";
-import type { Participant } from "livekit-client";
+import type { RoomMessage } from "./types";
+import type { RoomMember } from "./types";
 import { cn } from "@/lib/utils/cn";
 import { ChatPanel } from "./chat-panel";
 import { ParticipantsPanel } from "./participants-panel";
@@ -42,12 +40,12 @@ export function SidePanel({
   active: MeetingPanel;
   onSelect: (panel: MeetingPanel) => void;
   onClose: () => void;
-  participants: Participant[];
+  participants: RoomMember[];
   roomName: string;
   inviteCode: string | null;
   onCopyInviteLink: () => void;
   onCopyInviteCode: () => void;
-  messages: ReceivedChatMessage[];
+  messages: RoomMessage[];
   onSend: (message: string) => Promise<unknown>;
   isSending: boolean;
   unreadCount: number;
@@ -69,10 +67,41 @@ export function SidePanel({
   onRejectWaiting: (requestId: string) => void;
   onRemoveParticipant: (identity: string, name: string) => void;
 }) {
+  const panel = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const previous = document.activeElement;
+    panel.current
+      ?.querySelector<HTMLButtonElement>("[aria-pressed=true]")
+      ?.focus();
+    return () => {
+      if (previous instanceof HTMLElement) previous.focus();
+    };
+  }, []);
+
   return (
-    <div className="flex h-full min-h-0 flex-col bg-ink-900">
+    <div
+      ref={panel}
+      className="flex h-full min-h-0 flex-col bg-ink-900"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onClose();
+        if (
+          event.key !== "Tab" ||
+          window.matchMedia("(min-width: 1024px)").matches
+        )
+          return;
+        const controls = event.currentTarget.querySelectorAll<HTMLElement>(
+          "button:enabled, input:enabled",
+        );
+        const first = controls[0],
+          last = controls[controls.length - 1];
+        if (event.target === (event.shiftKey ? first : last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+      }}
+    >
       <div className="flex shrink-0 items-center gap-1.5 border-b border-white/10 p-2.5">
-        <div role="tablist" aria-label="Room panel" className="flex flex-1 gap-1">
+        <div role="group" aria-label="Room panel" className="flex flex-1 gap-1">
           <PanelTab
             active={active === "people"}
             onClick={() => onSelect("people")}
@@ -91,7 +120,7 @@ export function SidePanel({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-cream-400 transition-colors hover:bg-white/10 hover:text-cream-100"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-cream-400 transition-colors hover:bg-white/10 hover:text-cream-100"
           aria-label="Close panel"
         >
           <X className="size-4" aria-hidden="true" />
@@ -121,11 +150,7 @@ export function SidePanel({
           onRemoveParticipant={onRemoveParticipant}
         />
       ) : (
-        <ChatPanel
-          messages={messages}
-          onSend={onSend}
-          isSending={isSending}
-        />
+        <ChatPanel messages={messages} onSend={onSend} isSending={isSending} />
       )}
     </div>
   );
@@ -147,13 +172,12 @@ function PanelTab({
   return (
     <button
       type="button"
-      role="tab"
-      aria-selected={active}
+      aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg text-[12px] font-medium transition-colors",
+        "inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg text-[12px] font-medium transition-colors",
         active
-          ? "bg-white/[0.09] text-cream-50"
+          ? "bg-white/10 text-white"
           : "text-cream-400 hover:bg-white/[0.04] hover:text-cream-100",
       )}
     >

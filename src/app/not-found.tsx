@@ -6,7 +6,7 @@ export default function NotFound() {
   return (
     <div className="flex min-h-dvh flex-col bg-cream-50">
       <header className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-8">
-        <Link href="/" aria-label="SkillSwaps Meet home">
+        <Link href="/" aria-label="SkillMeet home">
           <Logo />
         </Link>
       </header>
@@ -25,7 +25,7 @@ export default function NotFound() {
           href="/"
           className="mt-6 inline-flex h-11 w-fit items-center rounded-full bg-ink-950 px-5 text-sm font-medium text-cream-50 transition-colors hover:bg-ink-800"
         >
-          Back to SkillSwaps Meet
+          Back to SkillMeet
         </Link>
       </main>
     </div>

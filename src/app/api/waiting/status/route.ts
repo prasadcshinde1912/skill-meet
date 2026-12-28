@@ -1,6 +1,6 @@
 import { authorizeRoomAccess } from "@/lib/auth/access";
 import { getCurrentUser } from "@/lib/auth/session";
-import { findMeetingRoom } from "@/lib/livekit/server";
+import { findMeetingRoom } from "@/lib/meetings/video";
 import { waitingStatus } from "@/lib/meetings/repository";
 import { guestIdentity } from "@/lib/security/guest";
 import { apiError, noStoreJson, readInput, unavailable } from "@/lib/security/http";

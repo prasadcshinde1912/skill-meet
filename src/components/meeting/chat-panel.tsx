@@ -1,22 +1,20 @@
 "use client";
 
 import * as React from "react";
-import {
-  Loader2,
-  MessageSquareText,
-  SendHorizontal,
-} from "lucide-react";
-import type { ReceivedChatMessage } from "@livekit/components-react";
+import { Loader2, MessageSquareText, SendHorizontal } from "lucide-react";
+import type { RoomMessage } from "./types";
 import { MAX_CHAT_MESSAGE_LENGTH } from "@/lib/constants";
 import { formatClockTime, getInitials } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 
 export function ChatPanel({
+  local = false,
   messages,
   onSend,
   isSending,
 }: {
-  messages: ReceivedChatMessage[];
+  local?: boolean;
+  messages: RoomMessage[];
   onSend: (message: string) => Promise<unknown>;
   isSending: boolean;
 }) {
@@ -41,7 +39,9 @@ export function ChatPanel({
       await onSend(text);
     } catch {
       setDraft(text);
-      setSendError("That message didn't send. Check your connection and retry.");
+      setSendError(
+        "That message didn't send. Check your connection and retry.",
+      );
     }
   }
 
@@ -49,7 +49,7 @@ export function ChatPanel({
     <div className="flex min-h-0 flex-1 flex-col">
       <div
         ref={scrollRef}
-        className="flex-1 space-y-3 overflow-y-auto px-3.5 py-4 scrollbar-slim"
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3.5 py-4 scrollbar-slim"
         aria-live="polite"
         aria-label="Chat messages"
       >
@@ -59,18 +59,20 @@ export function ChatPanel({
               <MessageSquareText className="size-5" aria-hidden="true" />
             </span>
             <p className="mt-3 text-sm font-medium text-cream-200">
-              No messages yet
+              Start the conversation
             </p>
             <p className="mt-1 max-w-[15rem] text-xs leading-relaxed text-cream-500">
-              Share a question, a link or a quick hello. Messages live only while
-              the room is open.
+              {local
+                ? "Send yourself a test message."
+                : "Say hello or share a link with everyone in the room."}
             </p>
           </div>
         ) : (
           messages.map((message) => {
-            const isOwn = Boolean(message.from?.isLocal);
-            const senderName =
-              message.from?.name || message.from?.identity || "Guest";
+            const isOwn = local || Boolean(message.from?.isLocal);
+            const senderName = local
+              ? "You"
+              : message.from?.name || message.from?.identity || "Guest";
 
             return (
               <div
@@ -114,7 +116,7 @@ export function ChatPanel({
         )}
       </div>
 
-      <div className="border-t border-white/10 p-3">
+      <div className="shrink-0 border-t border-white/10 p-4">
         {sendError ? (
           <p className="mb-2 text-[11px] text-danger-400" role="alert">
             {sendError}
@@ -123,13 +125,13 @@ export function ChatPanel({
 
         <form onSubmit={handleSubmit} className="flex items-center gap-2">
           <label htmlFor="chat-message" className="sr-only">
-            Message everyone
+            {local ? "Test message" : "Message everyone"}
           </label>
           <input
             id="chat-message"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="Message everyone…"
+            placeholder={local ? "Type a test message…" : "Message everyone…"}
             maxLength={MAX_CHAT_MESSAGE_LENGTH}
             autoComplete="off"
             className="h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-3 text-base text-cream-50 outline-none transition-colors placeholder:text-cream-500 focus:border-brass-400/50 focus:bg-white/[0.08] sm:text-[13px]"
@@ -148,8 +150,10 @@ export function ChatPanel({
           </button>
         </form>
 
-        <p className="mt-2 text-[10px] leading-relaxed text-cream-600">
-          Messages are real-time only and are not stored after the room closes.
+        <p className="mt-2 text-[11px] leading-relaxed text-cream-400">
+          {local
+            ? "Test messages disappear when you leave this page."
+            : "Chat is live. Messages are not saved after the meeting."}
         </p>
       </div>
     </div>

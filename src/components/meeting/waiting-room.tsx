@@ -44,7 +44,7 @@ export function WaitingRoom({
   return (
     <div className="meeting-surface flex min-h-dvh flex-col text-cream-50">
       <header className="flex items-center justify-between gap-4 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
-        <Link href="/" className="rounded-lg" aria-label="SkillSwaps Meet home">
+        <Link href="/" className="rounded-lg" aria-label="SkillMeet home">
           <Logo tone="light" />
         </Link>
         <div className="flex items-center gap-2">
@@ -62,11 +62,11 @@ export function WaitingRoom({
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-2 sm:px-6">
-        <div className="rounded-[26px] border border-white/10 bg-ink-900/85 p-6 text-center shadow-lift backdrop-blur sm:p-9">
+      <main id="main-content" className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-2 sm:px-6">
+        <div className="rounded-[26px] border border-white/10 animate-fade-up bg-ink-900 p-6 text-center sm:p-9">
           <span
             className={cn(
-              "mx-auto inline-flex size-14 items-center justify-center rounded-2xl ring-1 ring-inset",
+              "mx-auto inline-flex size-16 items-center justify-center rounded-full ring-1 ring-inset",
               content.iconClassName,
             )}
           >
@@ -81,13 +81,13 @@ export function WaitingRoom({
             />
           </span>
 
-          <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.18em] text-brass-400">
+          <p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-brass-400">
             {content.eyebrow}
           </p>
-          <h1 className="mt-2 font-display text-[clamp(1.6rem,7vw,1.875rem)] font-semibold leading-tight tracking-[-0.025em] sm:text-4xl">
+          <h1 aria-live="polite" aria-atomic="true" className="mt-2 font-display text-[clamp(1.6rem,7vw,1.875rem)] font-semibold leading-tight tracking-[-0.025em] sm:text-4xl">
             {content.title}
           </h1>
-          <p className="mx-auto mt-3 max-w-sm text-[13px] leading-relaxed text-cream-400">
+          <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-cream-300">
             {content.body}
           </p>
 
@@ -163,14 +163,13 @@ export function WaitingRoom({
 
           <p className="mt-6 flex items-start justify-center gap-1.5 border-t border-white/10 pt-5 text-[11px] leading-relaxed text-cream-500">
             <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            You stay on this device until the host admits you. No camera, mic or
-            room media is connected while you wait.
+            Your camera and microphone stay disconnected while you wait.
           </p>
         </div>
 
         <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-cream-500">
           <ShieldCheck className="size-3.5 text-sage-400" aria-hidden="true" />
-          Approval is verified by the server, not your browser.
+          Entry requires host approval.
         </p>
       </main>
     </div>
@@ -193,7 +192,7 @@ const STATUS_CONTENT: Record<WaitingRoomStatus, StatusContent> = {
     icon: Clock3,
     eyebrow: "Waiting room",
     title: "The host has your request.",
-    body: "You'll join automatically as soon as the host admits you. Keep this tab open — no audio or video is shared while you wait.",
+    body: "Keep this tab open. You’ll join automatically when the host admits you.",
     stateLabel: "Waiting",
     iconClassName: "bg-brass-400/10 text-brass-300 ring-brass-400/25",
     badgeClassName: "border-brass-400/25 bg-brass-400/10 text-brass-200",
@@ -253,7 +252,7 @@ const STATUS_CONTENT: Record<WaitingRoomStatus, StatusContent> = {
     icon: AlertTriangle,
     eyebrow: "Connection problem",
     title: "We lost the waiting room.",
-    body: "Your request is still safe. Check your connection and try again, or go back to the pre-join screen.",
+    body: "Check your connection and try again, or return to the preview.",
     stateLabel: "Retrying",
     iconClassName: "bg-danger-500/10 text-danger-400 ring-danger-500/25",
     badgeClassName: "border-danger-500/25 bg-danger-500/15 text-danger-400",

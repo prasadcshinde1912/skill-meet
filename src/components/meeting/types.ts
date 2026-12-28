@@ -1,6 +1,7 @@
 export type MeetingSession = {
   token: string;
   serverUrl: string;
+  streamId?: string;
   roomName: string;
   inviteCode: string | null;
   title: string;
@@ -38,4 +39,33 @@ export type WaitingCredentials = {
   requestId: string;
   requestSecret: string;
   participantName: string;
+};
+
+export type RoomMember = Pick<
+  import("livekit-client").Participant,
+  | "identity"
+  | "isLocal"
+  | "name"
+  | "attributes"
+  | "permissions"
+  | "isCameraEnabled"
+  | "isMicrophoneEnabled"
+  | "isSpeaking"
+>;
+export type RoomMessage = {
+  id: string;
+  timestamp: number;
+  message: string;
+  from?: Pick<RoomMember, "identity" | "name" | "isLocal">;
+};
+export type MediaControls = Pick<
+  import("livekit-client").LocalParticipant,
+  "isMicrophoneEnabled" | "isCameraEnabled" | "isScreenShareEnabled"
+> & {
+  setMicrophoneEnabled(enabled: boolean): Promise<unknown>;
+  setCameraEnabled(enabled: boolean): Promise<unknown>;
+  setScreenShareEnabled(
+    enabled: boolean,
+    options?: import("livekit-client").ScreenShareCaptureOptions,
+  ): Promise<unknown>;
 };

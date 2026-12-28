@@ -14,6 +14,7 @@ export type LimitScope = keyof typeof limits;
 export function clientNetwork(headers: Headers): string {
   const ip = process.env.VERCEL === "1"
     ? headers.get("x-vercel-forwarded-for")
+    : process.env.MEET_CLOUDFLARE === "true" ? headers.get("cf-connecting-ip")
     : process.env.MEET_TRUST_PROXY === "true" ? headers.get("x-real-ip") : null;
   if (ip && !ip.includes("%")) {
     if (isIP(ip) === 4) return ip;

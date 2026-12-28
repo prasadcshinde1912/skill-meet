@@ -7,13 +7,11 @@ const GITHUB_URL = "https://github.com/prasadcshinde1912/SkiillSwaps-Meet";
 export function SiteFooter() {
   return (
     <footer className="border-t border-ink-950/10">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-10 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
+      <div className="spread flex flex-col gap-8 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-10 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-3">
           <Logo />
           <p className="max-w-sm text-sm leading-relaxed text-ink-500">
-            A calm, open-source video meeting platform for classes, teams,
-            interviews, workshops and conversations of every kind. Built to plug
-            into the SkillSwaps ecosystem.
+            Open-source video meetings in your browser.
           </p>
         </div>
 
@@ -36,7 +34,7 @@ export function SiteFooter() {
             </a>
           </div>
           <p className="text-xs text-ink-400">
-            MIT licensed · Guest access for open meetings · LiveKit for live rooms
+            MIT licensed · SkillMeet
           </p>
         </div>
       </div>

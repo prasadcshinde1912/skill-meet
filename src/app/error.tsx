@@ -18,8 +18,7 @@ export default function GlobalError({
         Something went wrong.
       </h1>
       <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-500">
-        The meeting hit an unexpected error. Your meeting credentials are never
-        stored in the browser beyond the active session.
+        The page couldn’t load. Check your connection and try again.
       </p>
       <Button className="mt-6" onClick={reset}>
         <RotateCcw className="size-4" aria-hidden="true" />

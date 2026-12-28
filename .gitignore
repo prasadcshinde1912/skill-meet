@@ -70,3 +70,9 @@ Thumbs.db
 # Misc
 .turbo/
 *.local
+
+# Local Workers build output and runtime secrets
+/.open-next/
+.dev.vars*
+!.dev.vars.example
+!.env.workers.example

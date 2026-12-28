@@ -28,6 +28,7 @@ import type {
   WaitingRoomStatus,
 } from "./types";
 
+const StreamStage=dynamic(()=>import("./stream-stage"),{ssr:false,loading:()=> <ConnectingScreen title="Connecting" />});
 const MeetingStage = dynamic(
   () => import("./meeting-stage").then((module) => module.MeetingStage),
   {
@@ -247,7 +248,7 @@ export function MeetingExperience({
 
         if (
           typeof data.token !== "string" ||
-          typeof data.serverUrl !== "string" ||
+          (typeof data.streamId !== "string" && typeof data.serverUrl !== "string") ||
           typeof data.roomName !== "string" ||
           typeof data.identity !== "string"
         ) {
@@ -273,7 +274,7 @@ export function MeetingExperience({
 
         setSession({
           token: data.token,
-          serverUrl: data.serverUrl,
+          serverUrl: data.serverUrl??"",streamId:data.streamId,
           roomName: data.roomName,
           inviteCode:
             typeof data.inviteCode === "string" ? data.inviteCode : null,
@@ -589,8 +590,9 @@ export function MeetingExperience({
   }
 
   if (phase === "stage" && session) {
+    const Stage=session.streamId?StreamStage:MeetingStage;
     return (
-      <MeetingStage
+      <Stage
         session={session}
         preferences={{ camera: cameraOn, mic: micOn }}
         startupMediaWarning={startupMediaWarning}

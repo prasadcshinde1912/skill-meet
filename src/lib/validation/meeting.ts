@@ -109,7 +109,10 @@ export const moderationActionSchema = z.discriminatedUnion("action", [
     action: z.literal("request-unmute"),
     identity: participantIdentitySchema,
   }),
-  z.strictObject({ action: z.literal("mute-all") }),
+  z.strictObject({
+    action: z.literal("mute-all"),
+    remaining: z.array(participantIdentitySchema).min(1).max(24).optional(),
+  }),
 ]);
 
 export type CreateMeetingInput = z.infer<typeof createMeetingSchema>;

@@ -1,7 +1,9 @@
 import { authorizeRoomAccess } from "@/lib/auth/access";
 import { getCurrentUser, guestAuthAvailable } from "@/lib/auth/session";
 import { getLiveKitConfig } from "@/lib/env";
-import { createParticipantToken, findMeetingRoom, listRoomParticipantStates } from "@/lib/livekit/server";
+import {createParticipantToken} from "@/lib/livekit/server";
+import {findMeetingRoom,listRoomParticipantStates} from "@/lib/meetings/video";
+import {issueStream,streamEnabled,streamConfigured} from "@/lib/stream/server";
 import { confirmJoin, reserveJoin } from "@/lib/meetings/repository";
 import { guestIdentity } from "@/lib/security/guest";
 import { apiError, noStoreJson, readInput, unavailable } from "@/lib/security/http";
@@ -14,7 +16,8 @@ export async function POST(request: Request) {
   const input = await readInput(request, "token", joinMeetingSchema, 10000);
   if ("error" in input) return input.error;
   const config = getLiveKitConfig();
-  if (!config) return unavailable();
+  const stream=streamEnabled();
+  if (stream?!streamConfigured():!config) return unavailable();
   const { roomName, participantName, waitingRequestId } = input.data;
   try {
     const room = await findMeetingRoom(roomName);
@@ -63,14 +66,14 @@ export async function POST(request: Request) {
         default: return invalid();
       }
     }
-    const token = await createParticipantToken({
+    const grant = stream ? await issueStream(room,identity,participantName,muted) : {provider:"livekit",serverUrl:config!.serverUrl,token:await createParticipantToken({
       roomName, identity, displayName: participantName, canPublishMicrophone: !muted,
-    });
+    })};
     if (decision.reason !== "demo-open-access" && !await confirmJoin(room, identity, muted)) {
       return unavailable();
     }
     return noStoreJson({
-      ...details, token, serverUrl: config.serverUrl, inviteCode: room.inviteCode,
+      ...details, ...grant, inviteCode: room.inviteCode,
       identity, accessMode: decision.reason, isHost, role: isHost ? "host" : "participant",
     });
   } catch {

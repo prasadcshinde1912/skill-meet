@@ -135,6 +135,10 @@ Browser
 
 - `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` exist only in server-only modules.
   The browser receives a short-lived, room-scoped JWT and the WebSocket URL.
+- `DAILY_API_KEY` is reserved for server-side Daily API calls and must remain
+  server-only. There is no `NEXT_PUBLIC_DAILY_*` variable, and the key must never
+  appear in client code, logs or API responses. The app does not call Daily yet;
+  LiveKit remains the active media provider.
 - Supabase uses the public project URL and publishable/anon key only. **No
   service-role key is used.** All database access goes through the signed-in
   user’s session and RLS.
@@ -229,6 +233,10 @@ npm install
 ```bash
 cp .env.example .env.local
 ```
+
+If `.env.local` already exists, **do not overwrite it**. Keep your working Supabase
+and LiveKit values and add any missing keys from `.env.example` manually.
+`.env.local` is ignored by Git; `.env.example` contains safe placeholders only.
 
 ### 3. Configure LiveKit
 
@@ -360,7 +368,35 @@ npm run dev
 Open <http://localhost:3000>. If Supabase or LiveKit is missing, the landing page
 shows a setup card and the affected actions stay disabled.
 
-### 5. Test on a phone over HTTPS (local network)
+### 5. Configure Daily video API
+
+> **Preparation only:** Daily is not wired into the app yet. LiveKit remains the
+> active video provider and the meeting UI is unchanged. `DAILY_API_KEY` is stored
+> now so the upcoming server-side Daily integration can be configured locally and
+> on Vercel without exposing credentials.
+
+1. Sign in at [dashboard.daily.co](https://dashboard.daily.co) with a Daily
+   account that has **Admin** access to the domain. Only an Admin can view,
+   create or rotate API keys.
+2. Open **Developers → API keys**.
+3. Copy an existing key, or create/rotate a key dedicated to this project. Treat
+   it like a password and never expose it to the browser.
+4. Paste it into `.env.local` after `DAILY_API_KEY=` (the key is currently empty
+   there), replacing the placeholder from `.env.example`:
+
+```dotenv
+DAILY_API_KEY=your-daily-api-key
+```
+
+| Variable | Required | Exposure | Purpose |
+| --- | --- | --- | --- |
+| `DAILY_API_KEY` | Reserved for the upcoming Daily integration | **Server only** | Authenticates Daily REST API requests. Never prefix it with `NEXT_PUBLIC_`, log it, or include it in API responses. |
+
+There is no `NEXT_PUBLIC_DAILY_API_KEY` or any other `NEXT_PUBLIC_DAILY_*`
+variable. When the Daily integration is implemented, read `DAILY_API_KEY` only in
+server-only modules (`import "server-only"`), never in client components.
+
+### 6. Test on a phone over HTTPS (local network)
 
 Browsers only expose `getUserMedia` (camera/microphone) in a secure context.
 `http://localhost` is secure, but `http://<LAN-IP>:3000` is not, so Android
@@ -429,7 +465,7 @@ If you sign in from the phone, also add
 `https://<LAN-IP>:3000/auth/callback` to **Supabase → Authentication → URL
 Configuration → Redirect URLs** using the same address.
 
-### 6. Verify before using real participants
+### 7. Verify before using real participants
 
 ```bash
 npx tsc --noEmit
@@ -439,6 +475,40 @@ npm run build
 
 Then follow [Manual verification](#manual-verification). It requires valid Supabase
 and LiveKit credentials.
+
+## Deploying to Vercel
+
+Import the repository into Vercel as a Next.js project (default build command
+`npm run build`, default output handled by Next.js). Do not upload or commit
+`.env.local`; configure the same variables directly in **Vercel → Project → Settings
+→ Environment Variables** for each environment you use (Production, Preview,
+Development). Mark secret values as sensitive where your Vercel plan supports it.
+
+| Variable | Environments | Exposure | Notes |
+| --- | --- | --- | --- |
+| `LIVEKIT_URL` | All | Public runtime config | `wss://…` URL; also returned to the browser as the room URL. |
+| `LIVEKIT_API_KEY` | All | **Server only** | LiveKit API key; never prefix with `NEXT_PUBLIC_`. |
+| `LIVEKIT_API_SECRET` | All | **Server only** | LiveKit API secret; never prefix with `NEXT_PUBLIC_`. |
+| `NEXT_PUBLIC_SUPABASE_URL` | All | Public | Supabase project URL. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | All | Public | Supabase anon/publishable key. Never add a service-role key. |
+| `NEXT_PUBLIC_SITE_URL` | Production / Preview / local | Public | Exact HTTPS origin for auth email redirects. Inlined at build time, so change it **before** redeploying. |
+| `DAILY_API_KEY` | All (server runtime) | **Server only** | Reserved for server-side Daily API calls. Add it in Vercel only; never name it `NEXT_PUBLIC_DAILY_API_KEY` or expose it to client code, logs or API responses. |
+
+Notes:
+
+- `NEXT_PUBLIC_*` values are embedded at build time. After changing
+  `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL` or
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY`, trigger a new deployment.
+- Server-only variables (`LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`,
+  `DAILY_API_KEY`) are read by server code only and must not be prefixed with
+  `NEXT_PUBLIC_`.
+- Update **Supabase → Authentication → URL Configuration** with the production
+  origin and `/auth/callback` URL as described in section 4b.
+- For the optional Vercel CLI flow, add secrets interactively (so they are not
+  written to shell history), for example:
+  ```bash
+  vercel env add DAILY_API_KEY production
+  ```
 
 ## Authentication flows
 
@@ -566,8 +636,9 @@ decision; moderation routes independently re-check it.
   protected by RLS.
 - **Participant removal** — LiveKit removes the participant and revokes their current
   token timestamp; the UI updates from LiveKit participant events.
-- **Server-only credentials** — LiveKit key/secret live in server-only modules. No
-  Supabase service-role key is used.
+- **Server-only credentials** — LiveKit key/secret live in server-only modules.
+  `DAILY_API_KEY` is reserved as a server-only secret and has no `NEXT_PUBLIC_`
+  counterpart. No Supabase service-role key is used.
 - **Short-lived, scoped LiveKit JWTs** — 2-hour TTL, `roomJoin` for one room,
   publish/subscribe/data only. No room-admin or room-create grants.
 - **Server-side validation** — Zod schemas validate auth fields, meeting title, room
@@ -611,7 +682,8 @@ decision; moderation routes independently re-check it.
 - **Email deliverability** depends on your Supabase SMTP configuration.
 - **No automated browser/E2E tests** — verification is typecheck, lint, build and HTTP
   smoke tests.
-- **Not deployed.** No hosting configuration is included.
+- **No Vercel project config committed** — deployment uses Vercel’s Next.js defaults;
+  configure environment variables as described in [Deploying to Vercel](#deploying-to-vercel).
 
 ## Manual verification
 

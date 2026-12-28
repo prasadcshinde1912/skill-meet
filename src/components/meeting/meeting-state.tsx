@@ -27,13 +27,13 @@ export function MeetingState({
     },
     "not-configured": {
       eyebrow: "Setup required",
-      title: "LiveKit isn't connected yet.",
-      body: "This SkillSwaps Meet instance is running without LiveKit credentials, so live meetings are disabled on purpose.",
+      title: "Video service unavailable.",
+      body: "Check the video provider configuration before starting a meeting.",
     },
     error: {
       eyebrow: "Connection problem",
       title: "The meeting service is unreachable.",
-      body: "We couldn't reach LiveKit to load this room. Check the server configuration or try again in a moment.",
+      body: "We couldn’t check room access. Wait a minute and try your invite again.",
     },
     "sign-in-required": {
       eyebrow: "Account required",
@@ -62,7 +62,7 @@ export function MeetingState({
   return (
     <div className="meeting-surface flex min-h-dvh flex-col text-cream-50">
       <header className="flex items-center justify-between px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
-        <Link href="/" className="rounded-lg" aria-label="SkillSwaps Meet home">
+        <Link href="/" className="rounded-lg" aria-label="SkillMeet home">
           <Logo tone="light" />
         </Link>
         <Link
@@ -74,8 +74,8 @@ export function MeetingState({
         </Link>
       </header>
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 pb-[max(3rem,env(safe-area-inset-bottom))] pt-12">
-        <div className="rounded-3xl border border-white/10 bg-ink-900/80 p-6 shadow-lift sm:p-9">
+      <main id="main-content" className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 pb-[max(3rem,env(safe-area-inset-bottom))] pt-12">
+        <div className="rounded-3xl border border-white/10 animate-fade-up bg-ink-900 p-6 sm:p-9">
           <span className="inline-flex items-center gap-2 rounded-full border border-brass-400/25 bg-brass-400/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-brass-300">
             {content.eyebrow}
           </span>
@@ -106,14 +106,13 @@ export function MeetingState({
               ) : null}
               <pre className="overflow-x-auto rounded-xl border border-white/10 bg-ink-950 p-4 text-[12px] leading-6 text-cream-200">
                 <code>
-                  cp .env.example .env.local{"\n"}
-                  # add your LiveKit URL, API key and secret{"\n"}
+                  See MEETING_SECURITY.md{"\n"}
+                  # configure the video provider and protected meeting storage{"\n"}
                   npm run dev
                 </code>
               </pre>
               <p className="text-xs leading-relaxed text-cream-500">
-                See the README for the full setup guide. API secrets stay on the
-                server and are never sent to the browser.
+                Keep service credentials on the server.
               </p>
             </div>
           ) : null}

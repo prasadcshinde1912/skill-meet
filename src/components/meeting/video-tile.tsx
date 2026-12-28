@@ -11,10 +11,10 @@ import { getInitials } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 
 const avatarTones = [
-  "from-sage-500/30 to-sage-500/10 text-sage-200",
-  "from-brass-400/30 to-brass-400/10 text-brass-200",
-  "from-clay-500/30 to-clay-500/10 text-clay-400",
-  "from-cream-300/25 to-cream-300/10 text-cream-200",
+  "bg-sage-500/20 text-sage-200",
+  "bg-brass-400/20 text-brass-200",
+  "bg-clay-500/15 text-clay-400",
+  "bg-cream-300/15 text-cream-200",
 ];
 
 function avatarTone(identity: string) {
@@ -38,38 +38,59 @@ export function VideoTile({
 }) {
   const participant = trackRef.participant;
   const isScreenShare = trackRef.source === Track.Source.ScreenShare;
-  const isLocal = participant.isLocal;
-  const name = participant.name || participant.identity;
+
   const publication = trackRef.publication;
   const isMuted = publication ? publication.isMuted : true;
-  const showVideo =
-    isTrackReference(trackRef) && (isScreenShare || !isMuted);
+  const showVideo = isTrackReference(trackRef) && (isScreenShare || !isMuted);
+  return (
+    <MediaTile
+      participant={participant}
+      isScreenShare={isScreenShare}
+      video={
+        showVideo && isTrackReference(trackRef) ? (
+          <VideoTrack
+            trackRef={trackRef}
+            muted
+            className={cn(
+              "h-full w-full",
+              isScreenShare ? "object-contain" : "object-cover",
+            )}
+          />
+        ) : null
+      }
+    />
+  );
+}
+export function MediaTile({
+  participant,
+  isScreenShare,
+  video,
+}: {
+  participant: import("./types").RoomMember;
+  isScreenShare: boolean;
+  video: React.ReactNode;
+}) {
+  const isLocal = participant.isLocal;
+  const name = participant.name || participant.identity;
   const isSpeaking = !isScreenShare && participant.isSpeaking;
 
   return (
     <div
       className={cn(
-        "group relative h-full w-full overflow-hidden rounded-xl border bg-ink-850 sm:rounded-2xl",
+        "group relative [container-type:size] min-h-0 h-full w-full overflow-hidden rounded-xl border bg-ink-850 sm:rounded-2xl",
         isScreenShare ? "border-white/15" : "border-white/10",
         isSpeaking
-          ? "border-brass-400/70 ring-1 ring-brass-400/30"
+          ? "border-brass-400 ring-2 ring-inset ring-brass-400"
           : "hover:border-white/20",
       )}
     >
-      {showVideo && isTrackReference(trackRef) ? (
-        <VideoTrack
-          trackRef={trackRef}
-          muted
-          className={cn(
-            "h-full w-full",
-            isScreenShare ? "object-contain" : "object-cover",
-          )}
-        />
+      {video ? (
+        video
       ) : (
         <div className="absolute inset-0 flex items-center justify-center">
           <div
             className={cn(
-              "flex size-14 items-center justify-center rounded-full bg-gradient-to-br text-lg font-semibold ring-1 ring-inset ring-white/10 sm:size-20 sm:text-2xl",
+              "flex size-[min(54cqh,5rem)] items-center justify-center rounded-full text-lg font-medium ring-1 ring-inset ring-white/10 sm:text-2xl",
               avatarTone(participant.identity),
             )}
           >
@@ -96,7 +117,7 @@ export function VideoTile({
           <span className="flex shrink-0 items-center gap-1">
             {isSpeaking ? (
               <span
-                className="size-1.5 rounded-full bg-sage-400"
+                className="size-2 animate-pulse-soft rounded-full bg-brass-400"
                 aria-label="Speaking"
               />
             ) : null}

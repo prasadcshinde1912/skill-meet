@@ -16,8 +16,8 @@ import {
   Video,
   VideoOff,
 } from "lucide-react";
-import { useLocalParticipant } from "@livekit/components-react";
-import { ParticipantEvent } from "livekit-client";
+import type { MediaControls } from "./types";
+
 import { cn } from "@/lib/utils/cn";
 import {
   ScreenShareDialog,
@@ -34,6 +34,7 @@ import {
 type PendingAction = "mic" | "camera" | "screen" | null;
 
 export function ControlBar({
+  localParticipant,
   panel,
   unreadCount,
   waitingCount,
@@ -47,6 +48,7 @@ export function ControlBar({
   onLeave,
   onNotice,
 }: {
+  localParticipant: MediaControls;
   panel: "people" | "chat" | null;
   unreadCount: number;
   waitingCount: number;
@@ -61,11 +63,10 @@ export function ControlBar({
   onNotice: (message: string) => void;
 }) {
   const {
-    localParticipant,
     isMicrophoneEnabled,
     isCameraEnabled,
     isScreenShareEnabled,
-  } = useLocalParticipant();
+  } = localParticipant;
   const [pending, setPending] = React.useState<PendingAction>(null);
   // This component is only mounted inside the client-only meeting stage.
   const [shareSupport] = React.useState(getScreenShareSupport);
@@ -84,26 +85,6 @@ export function ControlBar({
   // conflicting publish operations (for example enable then disable).
   const deviceActionRef = React.useRef<"idle" | "mic" | "camera">("idle");
 
-  // The custom dialog is only a preference step. Once LiveKit has actually
-  // published a screen-share track, the native picker is done: close the
-  // custom dialog so it can never be mistaken for another request. Subscribe
-  // to the participant's real publication events instead of guessing from an
-  // asynchronously updated React value.
-  React.useEffect(() => {
-    const closeWhenSharing = () => {
-      if (!localParticipant.isScreenShareEnabled) return;
-      setShareDialogOpen(false);
-      setShareError(null);
-    };
-
-    localParticipant.on(ParticipantEvent.LocalTrackPublished, closeWhenSharing);
-    return () => {
-      localParticipant.off(
-        ParticipantEvent.LocalTrackPublished,
-        closeWhenSharing,
-      );
-    };
-  }, [localParticipant]);
 
   async function toggleMicrophone() {
     if (pending || deviceActionRef.current !== "idle") return;
@@ -311,7 +292,7 @@ export function ControlBar({
           />
         ) : null}
 
-        <div className="flex items-center gap-0.5 rounded-2xl border border-white/10 glass-dark p-1 shadow-lift sm:gap-1.5 sm:p-2">
+        <div className="flex items-center gap-0.5 rounded-2xl border border-white/10 bg-ink-900 p-1 shadow-card sm:gap-1.5 sm:p-2">
           <ControlButton
             label={
               isMicrophoneModerated
@@ -391,14 +372,14 @@ export function ControlBar({
             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-danger-500 px-2.5 text-[13px] font-medium text-white transition-colors hover:bg-danger-600 min-[360px]:h-10 min-[360px]:px-3 sm:h-11 sm:px-4"
             aria-label="Leave meeting"
           >
-            <PhoneOff className="size-[18px]" aria-hidden="true" />
+            <PhoneOff className="size-5" aria-hidden="true" />
             <span className="hidden sm:inline">Leave</span>
           </button>
         </div>
       </div>
 
       <ScreenShareDialog
-        open={shareDialogOpen}
+        open={shareDialogOpen && !isScreenShareEnabled}
         pending={pending === "screen"}
         error={shareError}
         support={shareSupport}
@@ -434,7 +415,7 @@ function ScreenShareStatus({
         type="button"
         onClick={onStop}
         disabled={pending}
-        className="inline-flex items-center gap-1 rounded-full border border-brass-400/30 px-2 py-0.5 text-[10px] font-semibold text-cream-50 transition-colors hover:bg-brass-400/20 disabled:opacity-60"
+        className="inline-flex items-center gap-1 rounded-full border border-brass-400/30 px-3 py-1.5 text-xs font-semibold text-cream-50 transition-colors hover:bg-brass-400/20 disabled:opacity-60"
       >
         {pending ? (
           <Loader2 className="size-3 animate-spin" aria-hidden="true" />
@@ -483,14 +464,14 @@ function ControlButton({
         tone === "active" &&
           "bg-brass-400 text-ink-950 hover:bg-brass-300",
         tone === "panel" &&
-          "bg-cream-50 text-ink-950 hover:bg-cream-200",
+          "bg-brass-300 text-ink-950 hover:bg-brass-400",
         disabled && "pointer-events-none opacity-35",
       )}
     >
       {loading ? (
         <Loader2 className="size-[18px] animate-spin" aria-hidden="true" />
       ) : (
-        <Icon className="size-[18px]" aria-hidden="true" />
+        <Icon className="size-5" aria-hidden="true" />
       )}
       {badge > 0 ? (
         <span className="absolute -right-0.5 -top-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-brass-400 px-1 text-[10px] font-semibold leading-4 text-ink-950 ring-2 ring-ink-900">

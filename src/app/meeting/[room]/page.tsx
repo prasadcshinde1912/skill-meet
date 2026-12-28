@@ -6,13 +6,15 @@ import { MeetingExperience } from "@/components/meeting/meeting-experience";
 import { MeetingState } from "@/components/meeting/meeting-state";
 import { authorizeRoomAccess } from "@/lib/auth/access";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getLiveKitConfig, getMissingLiveKitEnv } from "@/lib/env";
+import { mediaConfigured } from "@/lib/meetings/video";
+import { streamEnabled } from "@/lib/stream/server";
+import { getMissingLiveKitEnv } from "@/lib/env";
 import {
   findMeetingRoom,
   LiveKitNotConfiguredError,
   safeLiveKitErrorMessage,
   type MeetingRoomDetails,
-} from "@/lib/livekit/server";
+} from "@/lib/meetings/video";
 import { resolveInviteCode } from "@/lib/meetings/resolve";
 import { inviteCodeSchema, roomNameSchema } from "@/lib/validation/meeting";
 
@@ -57,12 +59,12 @@ export default async function MeetingPage({ params }: MeetingPageProps) {
     return <MeetingState kind="not-found" roomName={normalized || undefined} />;
   }
 
-  if (!getLiveKitConfig()) {
+  if (!mediaConfigured()) {
     return (
       <MeetingState
         kind="not-configured"
         roomName={parsed.data}
-        missingEnv={getMissingLiveKitEnv()}
+        missingEnv={streamEnabled()?["NEXT_PUBLIC_STREAM_API_KEY","STREAM_API_SECRET"]:getMissingLiveKitEnv()}
       />
     );
   }
@@ -89,7 +91,7 @@ export default async function MeetingPage({ params }: MeetingPageProps) {
       <MeetingState
         kind="not-configured"
         roomName={parsed.data}
-        missingEnv={getMissingLiveKitEnv()}
+        missingEnv={streamEnabled()?["NEXT_PUBLIC_STREAM_API_KEY","STREAM_API_SECRET"]:getMissingLiveKitEnv()}
       />
     );
   }

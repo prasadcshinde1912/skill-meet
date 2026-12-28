@@ -5,16 +5,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  DoorOpen,
+  Video,
+  Link2,
+  UserRound,
   LockKeyhole,
   Plus,
-  Radio,
-  Sparkles,
 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { FieldHint, FieldLabel, Input } from "@/components/ui/input";
+import { FieldLabel, Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { fetchWithTimeout } from "@/lib/client/fetch-with-timeout";
 import { parseApiError } from "@/lib/api/errors";
 import { useStoredDisplayName } from "@/lib/client/use-stored-display-name";
 import { DISPLAY_NAME_STORAGE_KEY } from "@/lib/constants";
@@ -31,33 +32,33 @@ type Tab = "create" | "join";
 type FieldErrors = Record<string, string[]>;
 
 export function MeetingLobby({
+  initialTab,
   configured,
   authConfigured,
   signedIn,
   accountName,
 }: {
+  initialTab: Tab;
   configured: boolean;
   authConfigured: boolean;
   signedIn: boolean;
   accountName: string | null;
 }) {
   const router = useRouter();
-  const [tab, setTab] = React.useState<Tab>("create");
+  const [tab, setTab] = React.useState<Tab>(initialTab);
 
   const [title, setTitle] = React.useState("");
   const storedName = useStoredDisplayName();
   const [hostDraft, setHostDraft] = React.useState<string | null>(null);
   const [roomInput, setRoomInput] = React.useState("");
-  const [participantDraft, setParticipantDraft] = React.useState<
-    string | null
-  >(null);
-  const [accessMode, setAccessMode] =
-    React.useState<MeetingAccessMode>("open");
+  const [participantDraft, setParticipantDraft] = React.useState<string | null>(
+    null,
+  );
+  const [accessMode, setAccessMode] = React.useState<MeetingAccessMode>("open");
   const [waitingRoomEnabled, setWaitingRoomEnabled] = React.useState(true);
 
   const hostName = hostDraft ?? (storedName || accountName || "");
-  const participantName =
-    participantDraft ?? (storedName || accountName || "");
+  const participantName = participantDraft ?? (storedName || accountName || "");
   const createBlocked = !configured || (authConfigured && !signedIn);
 
   const [submitting, setSubmitting] = React.useState(false);
@@ -102,7 +103,7 @@ export function MeetingLobby({
 
     setSubmitting(true);
     try {
-      const response = await fetch("/api/rooms", {
+      const response = await fetchWithTimeout("/api/rooms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed.data),
@@ -123,9 +124,12 @@ export function MeetingLobby({
 
       if (
         typeof data.roomName !== "string" ||
-        typeof data.joinPath !== "string"
+        !roomNameSchema.safeParse(data.roomName).success ||
+        data.joinPath !== `/meeting/${data.roomName}`
       ) {
-        setError("The server returned an unexpected response. Please try again.");
+        setError(
+          "The server returned an unexpected response. Please try again.",
+        );
         return;
       }
 
@@ -138,7 +142,7 @@ export function MeetingLobby({
         // Non-fatal.
       }
 
-      router.push(data.joinPath);
+      router.push(`/meeting/${data.roomName}`);
     } catch {
       setError(
         "We couldn't reach the server. Check your connection and try again.",
@@ -173,10 +177,7 @@ export function MeetingLobby({
     }
 
     try {
-      window.sessionStorage.setItem(
-        DISPLAY_NAME_STORAGE_KEY,
-        nameResult.data,
-      );
+      window.sessionStorage.setItem(DISPLAY_NAME_STORAGE_KEY, nameResult.data);
     } catch {
       // Non-fatal.
     }
@@ -188,7 +189,7 @@ export function MeetingLobby({
         return;
       }
 
-      const response = await fetch("/api/meetings/resolve", {
+      const response = await fetchWithTimeout("/api/meetings/resolve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ inviteCode: target.inviteCode }),
@@ -224,85 +225,57 @@ export function MeetingLobby({
   }
 
   return (
-    <div className="relative">
+    <div className="lobby rounded-[24px] border border-ink-950/10 bg-white p-5 sm:p-8">
       <div
-        aria-hidden="true"
-        className="absolute -inset-3 -z-10 rounded-[32px] bg-gradient-to-br from-brass-300/30 via-transparent to-sage-300/30 blur-xl"
-      />
-
-      <div className="relative overflow-hidden rounded-[26px] border border-ink-950/10 bg-cream-50/95 shadow-lift backdrop-blur">
-        <div className="flex items-center justify-between gap-3 border-b border-ink-950/10 px-5 py-4 sm:gap-4 sm:px-6">
-          <span className="inline-flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-500">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-sage-500 opacity-60" />
-              <span className="relative inline-flex size-2 rounded-full bg-sage-500" />
-            </span>
-            Your meeting
-          </span>
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink-950/10 bg-white/50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-500">
-            <LockKeyhole className="size-3" aria-hidden="true" />
-            Room-scoped
-          </span>
-        </div>
-
-        <div className="px-5 pb-6 pt-5 sm:px-6">
-          <div
-            role="tablist"
-            aria-label="Meeting options"
-            className="grid grid-cols-2 gap-1 rounded-xl bg-ink-950/[0.05] p-1"
+        role="group"
+        aria-label="Meeting options"
+        className="grid grid-cols-2 gap-1 rounded-[14px] bg-[#f3f2ee] p-1"
+      >
+        <TabButton
+          active={tab === "join"}
+          disabled={submitting}
+          onClick={() => switchTab("join")}
+          icon={Video}
+          label="Join meeting"
+        />
+        <TabButton
+          active={tab === "create"}
+          disabled={submitting}
+          onClick={() => switchTab("create")}
+          icon={Plus}
+          label="Create meeting"
+        />
+      </div>
+      {!configured && (
+        <p role="status" className="mt-4 text-sm text-ink-500">
+          Live meetings are unavailable.{" "}
+          <a href="#setup" className="font-medium underline">
+            View setup
+          </a>
+        </p>
+      )}
+      {authConfigured && !signedIn && tab === "create" ? (
+        <div className="py-9 text-center">
+          <LockKeyhole className="mx-auto size-6 text-accent" aria-hidden />
+          <h2 className="mt-4 font-display text-2xl">Sign in to host</h2>
+          <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-ink-500">
+            Choose who can enter, approve guests and manage your meetings.
+          </p>
+          <Link
+            href="/login?next=%2F%3Fhost%3D1%23meeting"
+            className="mt-6 flex h-12 items-center justify-center gap-2 rounded-xl bg-ink-950 text-sm font-medium text-white hover:bg-ink-700"
           >
-            <TabButton
-              active={tab === "create"}
-              onClick={() => switchTab("create")}
-              icon={Plus}
-              label="Create meeting"
-            />
-            <TabButton
-              active={tab === "join"}
-              onClick={() => switchTab("join")}
-              icon={DoorOpen}
-              label="Join meeting"
-            />
-          </div>
-
-          {!configured ? (
-            <Alert
-              tone="warning"
-              title="LiveKit isn't connected yet"
-              className="mt-4"
-            >
-              Add your LiveKit credentials to <code>.env.local</code> to create
-              or join live meetings.{" "}
-              <a href="#setup" className="font-semibold underline underline-offset-2">
-                Setup steps
-              </a>
-            </Alert>
-          ) : null}
-
-          {authConfigured && !signedIn && tab === "create" ? (
-            <Alert
-              tone="info"
-              title="Sign in to create a meeting"
-              className="mt-4"
-            >
-              Guests can join open meetings, but creating one needs an account.{" "}
-              <Link
-                href="/login?next=%2F%23meeting"
-                className="font-semibold underline underline-offset-2"
-              >
-                Sign in
-              </Link>{" "}
-              or{" "}
-              <Link
-                href="/signup?next=%2F%23meeting"
-                className="font-semibold underline underline-offset-2"
-              >
-                create an account
-              </Link>
-              .
-            </Alert>
-          ) : null}
-
+            Sign in <ArrowRight size={16} />
+          </Link>
+          <Link
+            href="/signup?next=%2F%3Fhost%3D1%23meeting"
+            className="mt-4 inline-block text-sm font-medium underline underline-offset-4"
+          >
+            Create an account
+          </Link>
+        </div>
+      ) : (
+        <>
           {error ? (
             <Alert tone="error" className="mt-4">
               {error}
@@ -320,9 +293,13 @@ export function MeetingLobby({
             </Alert>
           ) : null}
 
-          <div className="mt-5">
+          <div className="mt-6">
             {tab === "create" ? (
-              <form onSubmit={handleCreate} className="space-y-4" noValidate>
+              <form
+                onSubmit={handleCreate}
+                className="flex flex-col gap-5"
+                noValidate
+              >
                 <div>
                   <FieldLabel htmlFor="host-name">Your name</FieldLabel>
                   <Input
@@ -374,7 +351,9 @@ export function MeetingLobby({
 
                 {authConfigured && signedIn ? (
                   <div>
-                    <FieldLabel htmlFor="meeting-access">Who can join?</FieldLabel>
+                    <FieldLabel htmlFor="meeting-access">
+                      Who can join?
+                    </FieldLabel>
                     <Select
                       id="meeting-access"
                       name="accessMode"
@@ -389,10 +368,6 @@ export function MeetingLobby({
                         Signed-in users only
                       </option>
                     </Select>
-                    <FieldHint>
-                      Open meetings support guest access. Signed-in-only
-                      meetings require a verified account to join.
-                    </FieldHint>
                   </div>
                 ) : null}
 
@@ -410,22 +385,16 @@ export function MeetingLobby({
                       }
                       disabled={submitting}
                     >
-                      <option value="on">
-                        On — admit each participant
-                      </option>
-                      <option value="off">Off — let people join directly</option>
+                      <option value="on">On — host approval</option>
+                      <option value="off">Off — join directly</option>
                     </Select>
-                    <FieldHint>
-                      You can admit, reject or remove participants from the
-                      meeting once it starts. Lock the room at any time.
-                    </FieldHint>
                   </div>
                 ) : null}
 
                 <Button
                   type="submit"
                   size="lg"
-                  className="w-full"
+                  className="mt-2 h-13 w-full rounded-xl font-semibold"
                   loading={submitting}
                   disabled={createBlocked}
                 >
@@ -434,58 +403,65 @@ export function MeetingLobby({
                     <ArrowRight className="size-4" aria-hidden="true" />
                   ) : null}
                 </Button>
-
-                <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-ink-400">
-                  <Sparkles className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
-                  You&apos;ll land in a pre-join screen to check your camera and
-                  microphone before entering.
-                </p>
               </form>
             ) : (
-              <form onSubmit={handleJoin} className="space-y-4" noValidate>
+              <form
+                onSubmit={handleJoin}
+                className="flex flex-col gap-5"
+                noValidate
+              >
                 <div>
                   <FieldLabel htmlFor="room-code">
-                    Meeting link or invite code
+                    Meeting link or code
                   </FieldLabel>
-                  <Input
-                    id="room-code"
-                    name="roomInput"
-                    value={roomInput}
-                    onChange={(event) => setRoomInput(event.target.value)}
-                    placeholder="Paste an invite link or invite code"
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    disabled={!configured || submitting}
-                  />
-                  <FieldHint>
-                    Use the 6-character code (for example{" "}
-                    <span className="font-medium text-ink-600">K7PX9Q</span>) or
-                    paste the full invite link.
-                  </FieldHint>
+                  <div className="relative">
+                    <Link2
+                      className="pointer-events-none absolute left-4 top-1/2 size-[17px] -translate-y-1/2 text-ink-400"
+                      aria-hidden
+                    />
+                    <Input
+                      className="pl-11"
+                      id="room-code"
+                      name="roomInput"
+                      value={roomInput}
+                      onChange={(event) => setRoomInput(event.target.value)}
+                      placeholder="Link or 6-character code"
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      disabled={!configured || submitting}
+                    />
+                  </div>
                 </div>
 
                 <div>
                   <FieldLabel htmlFor="participant-name">Your name</FieldLabel>
-                  <Input
-                    id="participant-name"
-                    name="participantName"
-                    value={participantName}
-                    onChange={(event) => {
-                      setParticipantDraft(event.target.value);
-                      clearFieldError("participantName");
-                    }}
-                    placeholder="How should others see you?"
-                    autoComplete="name"
-                    maxLength={40}
-                    disabled={!configured || submitting}
-                    aria-invalid={Boolean(fieldErrors.participantName)}
-                    aria-describedby={
-                      fieldErrors.participantName
-                        ? "participant-name-error"
-                        : undefined
-                    }
-                  />
+                  <div className="relative">
+                    <UserRound
+                      className="pointer-events-none absolute left-4 top-1/2 size-[17px] -translate-y-1/2 text-ink-400"
+                      aria-hidden
+                    />
+                    <Input
+                      className="pl-11"
+                      id="participant-name"
+                      name="participantName"
+                      value={participantName}
+                      onChange={(event) => {
+                        setParticipantDraft(event.target.value);
+                        clearFieldError("participantName");
+                      }}
+                      placeholder="Enter your name"
+                      autoComplete="name"
+                      maxLength={40}
+                      disabled={!configured || submitting}
+                      aria-invalid={Boolean(fieldErrors.participantName)}
+                      aria-describedby={
+                        fieldErrors.participantName
+                          ? "participant-name-error"
+                          : undefined
+                      }
+                    />
+                  </div>
                   <FieldError
                     id="participant-name-error"
                     messages={fieldErrors.participantName}
@@ -495,7 +471,7 @@ export function MeetingLobby({
                 <Button
                   type="submit"
                   size="lg"
-                  className="w-full"
+                  className="mt-2 h-13 w-full rounded-xl font-semibold"
                   loading={submitting}
                   disabled={!configured}
                 >
@@ -504,41 +480,28 @@ export function MeetingLobby({
                     <ArrowRight className="size-4" aria-hidden="true" />
                   ) : null}
                 </Button>
-
-                <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-ink-400">
-                  <Radio className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
-                  {signedIn
-                    ? "You're signed in. Open meetings also welcome guests."
-                    : authConfigured
-                      ? "You're joining as a guest. Open meetings don't require an account."
-                      : "Demo mode uses guest access. Add Supabase credentials to enable accounts."}
-                </p>
               </form>
             )}
           </div>
-
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-ink-950/10 pt-4 text-[11px] text-ink-400">
-            <span>Powered by LiveKit WebRTC</span>
-            <Link
-              href="/#security"
-              className="font-medium text-ink-500 underline decoration-ink-300 underline-offset-2 hover:text-ink-900"
-            >
-              What&apos;s secured today?
-            </Link>
-          </div>
-        </div>
-      </div>
+          <p className="mt-5 flex items-center justify-center gap-2 text-center text-xs text-ink-500">
+            <LockKeyhole className="size-3.5 shrink-0" aria-hidden />
+            Check your camera and mic before joining
+          </p>
+        </>
+      )}
     </div>
   );
 }
 
 function TabButton({
   active,
+  disabled,
   onClick,
   icon: Icon,
   label,
 }: {
   active: boolean;
+  disabled: boolean;
   onClick: () => void;
   icon: React.ComponentType<{ className?: string }>;
   label: string;
@@ -546,33 +509,31 @@ function TabButton({
   return (
     <button
       type="button"
-      role="tab"
-      aria-selected={active}
+      disabled={disabled}
+      aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "inline-flex h-9 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1 text-[12px] font-medium transition-all sm:px-0 sm:text-[13px]",
+        "inline-flex h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[11px] px-0 text-[11px] font-semibold transition-colors min-[370px]:text-xs sm:text-sm",
         active
-          ? "bg-cream-50 text-ink-950 shadow-sm"
+          ? "bg-white text-ink-950 shadow-sm"
           : "text-ink-500 hover:text-ink-800",
       )}
     >
-      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      <Icon className="size-4 shrink-0" aria-hidden="true" />
       {label}
     </button>
   );
 }
 
-function FieldError({
-  id,
-  messages,
-}: {
-  id: string;
-  messages?: string[];
-}) {
+function FieldError({ id, messages }: { id: string; messages?: string[] }) {
   if (!messages || messages.length === 0) return null;
 
   return (
-    <p id={id} className="mt-1.5 text-xs font-medium text-danger-600">
+    <p
+      role="alert"
+      id={id}
+      className="mt-1.5 text-xs font-medium text-danger-600"
+    >
       {messages[0]}
     </p>
   );

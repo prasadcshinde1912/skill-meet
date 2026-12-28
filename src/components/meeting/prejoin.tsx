@@ -83,7 +83,7 @@ export function PreJoin({
   return (
     <div className="meeting-surface flex min-h-dvh flex-col text-cream-50">
       <header className="flex items-center justify-between gap-4 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
-        <Link href="/" className="rounded-lg" aria-label="SkillSwaps Meet home">
+        <Link href="/" className="rounded-lg" aria-label="SkillMeet home">
           <Logo tone="light" />
         </Link>
         <div className="flex items-center gap-2">
@@ -101,15 +101,13 @@ export function PreJoin({
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 lg:pt-4">
-        <div className="grid items-center gap-7 lg:grid-cols-[1.12fr_0.88fr] lg:gap-12">
+      <main
+        id="main-content"
+        className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 lg:pt-4"
+      >
+        <div className="grid items-center gap-4 sm:gap-7 [&>*]:min-w-0 lg:grid-cols-[1.12fr_0.88fr] lg:gap-12">
           <div>
-            <div className="relative aspect-video overflow-hidden rounded-[26px] border border-white/10 bg-ink-850 shadow-lift">
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-[radial-gradient(circle_at_25%_20%,rgba(229,183,95,0.12),transparent_45%),radial-gradient(circle_at_80%_80%,rgba(160,180,143,0.12),transparent_45%)]"
-              />
-
+            <div className="relative w-full aspect-video min-h-60 sm:min-h-72 overflow-hidden rounded-[26px] border border-white/10 bg-ink-850 shadow-lift">
               <video
                 ref={videoRef}
                 autoPlay
@@ -123,10 +121,7 @@ export function PreJoin({
               />
 
               {status !== "ready" ? (
-                <PreviewPlaceholder
-                  status={status}
-                  onRetry={retry}
-                />
+                <PreviewPlaceholder status={status} onRetry={retry} />
               ) : null}
 
               <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-3 bg-gradient-to-b from-ink-950/70 to-transparent p-4">
@@ -146,7 +141,9 @@ export function PreJoin({
                       {name.trim() ? getInitials(name) : "You"}
                     </span>
                     <span className="flex min-w-0 items-baseline gap-1.5 text-sm font-medium text-cream-50">
-                      <span className="truncate">{name.trim() || "Your name"}</span>
+                      <span className="truncate">
+                        {name.trim() || "Your name"}
+                      </span>
                       <span className="shrink-0 text-xs font-normal text-cream-400">
                         (You)
                       </span>
@@ -156,7 +153,10 @@ export function PreJoin({
                     {micOn ? (
                       <Mic className="size-3.5" aria-hidden="true" />
                     ) : (
-                      <MicOff className="size-3.5 text-danger-400" aria-hidden="true" />
+                      <MicOff
+                        className="size-3.5 text-danger-400"
+                        aria-hidden="true"
+                      />
                     )}
                   </span>
                 </div>
@@ -165,7 +165,10 @@ export function PreJoin({
 
             <div className="mt-3 flex flex-col gap-2 text-[11px] text-cream-500 sm:flex-row sm:items-center sm:justify-between">
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="size-3.5 text-sage-400" aria-hidden="true" />
+                <ShieldCheck
+                  className="size-3.5 text-sage-400"
+                  aria-hidden="true"
+                />
                 Preview stays on this device until you join.
               </span>
               <span className="inline-flex items-center gap-1.5">
@@ -177,18 +180,22 @@ export function PreJoin({
             </div>
           </div>
 
-          <div className="rounded-[26px] border border-white/10 bg-ink-900/85 p-5 shadow-lift backdrop-blur sm:p-7">
+          <div className="rounded-3xl border border-white/10 bg-ink-900 p-5 sm:p-8">
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brass-400">
-              Pre-join check
+              {isHost ? "Hosting" : "Joining"}
             </p>
             <h1 className="mt-2 font-display text-[clamp(1.6rem,7vw,1.875rem)] font-semibold leading-tight tracking-[-0.025em] sm:text-4xl">
               {title}
             </h1>
-            <p className="mt-2 text-[13px] text-cream-400">
-              Set your name and devices, then step into the meeting.
+            <p className="mt-2 hidden text-[13px] text-cream-400 sm:block">
+              Choose how you’ll appear in the room.
             </p>
 
-            <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
+            <form
+              onSubmit={handleSubmit}
+              className="mt-4 space-y-4 sm:mt-6 sm:space-y-5"
+              noValidate
+            >
               <div>
                 <FieldLabel htmlFor="prejoin-name" tone="dark">
                   Display name
@@ -206,7 +213,9 @@ export function PreJoin({
                   maxLength={40}
                   disabled={joining}
                   aria-invalid={Boolean(nameError)}
-                  aria-describedby={nameError ? "prejoin-name-error" : undefined}
+                  aria-describedby={
+                    nameError ? "prejoin-name-error" : undefined
+                  }
                 />
                 {nameError ? (
                   <p
@@ -218,15 +227,12 @@ export function PreJoin({
                 ) : null}
               </div>
 
-              <div className="space-y-2">
-                <FieldLabel tone="dark">Devices</FieldLabel>
+              <div className="grid gap-2 min-[360px]:grid-cols-2 lg:grid-cols-1">
                 <DeviceSwitch
                   icon={cameraOn ? Camera : CameraOff}
                   label="Camera"
                   description={
-                    cameraOn
-                      ? "Start with video on"
-                      : "Join with camera off"
+                    cameraOn ? "Start with video on" : "Join with camera off"
                   }
                   enabled={cameraOn}
                   onToggle={onToggleCamera}
@@ -235,9 +241,7 @@ export function PreJoin({
                 <DeviceSwitch
                   icon={micOn ? Mic : MicOff}
                   label="Microphone"
-                  description={
-                    micOn ? "Start with mic on" : "Join muted"
-                  }
+                  description={micOn ? "Start with mic on" : "Join muted"}
                   enabled={micOn}
                   onToggle={onToggleMic}
                   disabled={joining}
@@ -249,7 +253,10 @@ export function PreJoin({
                   role="alert"
                   className="flex items-start gap-2.5 rounded-xl border border-brass-400/30 bg-brass-400/10 px-3.5 py-3 text-[13px] leading-relaxed text-brass-200"
                 >
-                  <LockKeyhole className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <LockKeyhole
+                    className="mt-0.5 size-4 shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>
                     The host locked this meeting. New participants can&apos;t
                     join until it is unlocked.
@@ -259,10 +266,12 @@ export function PreJoin({
 
               {waitingRoomEnabled && !isHost && !isLocked ? (
                 <div className="flex items-start gap-2.5 rounded-xl border border-brass-400/20 bg-brass-400/[0.07] px-3.5 py-3 text-[12px] leading-relaxed text-brass-200">
-                  <Clock3 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <Clock3
+                    className="mt-0.5 size-4 shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>
-                    This meeting has a waiting room. The host will admit you
-                    before your camera, mic or media connect.
+                    The host must approve your request before you connect.
                   </span>
                 </div>
               ) : null}
@@ -272,7 +281,10 @@ export function PreJoin({
                   role="alert"
                   className="flex items-start gap-2.5 rounded-xl border border-danger-500/30 bg-danger-500/10 px-3.5 py-3 text-[13px] leading-relaxed text-danger-400"
                 >
-                  <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <AlertTriangle
+                    className="mt-0.5 size-4 shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>{error}</span>
                 </div>
               ) : null}
@@ -288,7 +300,7 @@ export function PreJoin({
                 {joining
                   ? waitingRoomEnabled && !isHost
                     ? "Sending request to host"
-                    : "Issuing secure token"
+                    : "Joining meeting"
                   : waitingRoomEnabled && !isHost
                     ? "Ask to join"
                     : "Join meeting"}
@@ -298,10 +310,12 @@ export function PreJoin({
               </Button>
 
               <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-cream-500">
-                <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                Microphone permission is requested when you join. Guest access
-                is available for open meetings; the host may require an account
-                or approval.
+                <LockKeyhole
+                  className="mt-0.5 size-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                Your browser may ask for microphone access when you join with
+                audio.
               </p>
             </form>
           </div>
@@ -317,7 +331,7 @@ const previewMessages: Record<
 > = {
   off: {
     title: "Camera is off",
-    body: "Turn the camera back on to check your framing before joining.",
+    body: "Turn on video to check your framing.",
     retry: false,
   },
   requesting: {
@@ -327,12 +341,12 @@ const previewMessages: Record<
   },
   denied: {
     title: "Camera access is blocked",
-    body: "Allow camera access from the site controls in your browser's address bar, then try again. You can still join with audio only.",
+    body: "Allow access in your browser settings, or join with video off.",
     retry: true,
   },
   unavailable: {
     title: "No camera found",
-    body: "We couldn't find a camera on this device. You can still join with your microphone and screen share.",
+    body: "Connect a camera or continue with video off.",
     retry: true,
   },
   insecure: {
@@ -358,7 +372,10 @@ function PreviewPlaceholder({
     return (
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
         <span className="inline-flex size-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.05]">
-          <RefreshCw className="size-5 animate-spin text-brass-400" aria-hidden="true" />
+          <RefreshCw
+            className="size-5 animate-spin text-brass-400"
+            aria-hidden="true"
+          />
         </span>
         <p className="text-xs text-cream-400">Waiting for camera…</p>
       </div>
@@ -368,11 +385,13 @@ function PreviewPlaceholder({
   const message = previewMessages[status];
 
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
-      <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-white/[0.05] text-cream-400 ring-1 ring-inset ring-white/10">
+    <div className="absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
+      <span className="hidden size-10 items-center sm:inline-flex justify-center rounded-2xl bg-white/[0.05] text-cream-400 ring-1 ring-inset ring-white/10">
         <VideoOff className="size-5" aria-hidden="true" />
       </span>
-      <p className="mt-4 text-sm font-semibold text-cream-100">{message.title}</p>
+      <p role="status" className="mt-2 text-sm font-semibold text-cream-100">
+        {message.title}
+      </p>
       <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-cream-400">
         {message.body}
       </p>
@@ -380,7 +399,7 @@ function PreviewPlaceholder({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 px-3 text-[11px] font-medium text-cream-100 transition-colors hover:bg-white/10"
+          className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-3 text-[11px] font-medium text-cream-100 transition-colors hover:bg-white/10"
         >
           <RefreshCw className="size-3" aria-hidden="true" />
           Try again
@@ -413,17 +432,17 @@ function DeviceSwitch({
       aria-label={`${label}: ${enabled ? "on" : "off"}`}
       onClick={onToggle}
       disabled={disabled}
-      className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-left transition-colors hover:bg-white/[0.06] disabled:opacity-60"
+      className="flex w-full items-center justify-between gap-1 rounded-xl border border-white/10 bg-white/[0.03] px-2 py-3 sm:gap-3 sm:px-3.5 text-left transition-colors hover:bg-white/[0.06] disabled:opacity-60"
     >
       <span className="flex min-w-0 items-center gap-3">
-        <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-cream-200 ring-1 ring-inset ring-white/10">
+        <span className="hidden size-9 shrink-0 items-center sm:inline-flex justify-center rounded-lg bg-white/[0.06] text-cream-200 ring-1 ring-inset ring-white/10">
           <Icon className="size-4" aria-hidden="true" />
         </span>
         <span className="min-w-0">
           <span className="block text-[13px] font-medium text-cream-100">
             {label}
           </span>
-          <span className="block text-[11px] text-cream-500">
+          <span className="hidden text-[11px] text-cream-500 sm:block">
             {description}
           </span>
         </span>
@@ -431,7 +450,7 @@ function DeviceSwitch({
       <span
         className={cn(
           "relative h-6 w-10 shrink-0 rounded-full transition-colors",
-          enabled ? "bg-sage-500" : "bg-white/15",
+          enabled ? "bg-brass-500" : "bg-white/15",
         )}
         aria-hidden="true"
       >

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { getCurrentUser } from "@/lib/auth/session";
 import { authorizeRoomCreation } from "@/lib/auth/access";
-import { getLiveKitConfig } from "@/lib/env";
-import { createAvailableInviteCode, createMeetingRoom, createRoomName } from "@/lib/livekit/server";
+import { mediaConfigured } from "@/lib/meetings/video";
+import { createAvailableInviteCode, createMeetingRoom, createRoomName } from "@/lib/meetings/video";
 import { activateMeeting, deleteReservation, recordMeeting } from "@/lib/meetings/repository";
 import { apiError, noStoreJson, readInput, unavailable } from "@/lib/security/http";
 import { createMeetingSchema } from "@/lib/validation/meeting";
@@ -10,7 +10,7 @@ import { createMeetingSchema } from "@/lib/validation/meeting";
 export async function POST(request: Request) {
   const input = await readInput(request, "rooms", createMeetingSchema, 10000);
   if ("error" in input) return input.error;
-  if (!getLiveKitConfig()) return unavailable();
+  if (!mediaConfigured()) return unavailable();
   const id = randomUUID();
   let reservedBy: string | null = null;
   try {

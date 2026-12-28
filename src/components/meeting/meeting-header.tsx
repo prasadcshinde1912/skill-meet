@@ -3,25 +3,27 @@
 import * as React from "react";
 import { Copy, LockKeyhole, Timer, Users } from "lucide-react";
 import { ConnectionState } from "livekit-client";
-import { useConnectionState } from "@livekit/components-react";
+
 import { LogoMark } from "@/components/brand/logo";
 import { formatDuration } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 
 export function MeetingHeader({
+  connectionState,
   title,
   roomName,
   participantCount,
   isLocked,
   onInvite,
 }: {
+  connectionState: ConnectionState;
   title: string;
   roomName: string;
   participantCount: number;
   isLocked: boolean;
   onInvite: () => void;
 }) {
-  const connectionState = useConnectionState();
+
   const [elapsedMs, setElapsedMs] = React.useState(0);
   const startedAt = React.useRef<number | null>(null);
 

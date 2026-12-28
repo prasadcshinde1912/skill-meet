@@ -12,11 +12,11 @@ export type CameraPreviewStatus =
   | "error";
 
 /**
- * Requests a local camera stream for the pre-join preview only. The stream is
+ * Requests a local camera stream for prejoin or a private device check. The stream is
  * always stopped on unmount, and LiveKit creates its own publish tracks after
  * the user joins. Microphone permission is requested by LiveKit on join.
  */
-export function useCameraPreview(enabled: boolean) {
+export function useCameraPreview(enabled: boolean, screen = false) {
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
   // Keep a direct reference to the preview stream. React detaches the video
   // element before unmount cleanup runs, so reading `videoRef.current` there
@@ -54,7 +54,11 @@ export function useCameraPreview(enabled: boolean) {
         return;
       }
 
-      if (!navigator.mediaDevices?.getUserMedia) {
+      if (
+        !(screen
+          ? navigator.mediaDevices?.getDisplayMedia
+          : navigator.mediaDevices?.getUserMedia)
+      ) {
         if (!cancelled) setStatus("unavailable");
         return;
       }
@@ -62,14 +66,19 @@ export function useCameraPreview(enabled: boolean) {
       if (!cancelled) setStatus("requesting");
 
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-            facingMode: "user",
-          },
-          audio: false,
-        });
+        const stream = screen
+          ? await navigator.mediaDevices.getDisplayMedia({
+              video: true,
+              audio: false,
+            })
+          : await navigator.mediaDevices.getUserMedia({
+              video: {
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+                facingMode: "user",
+              },
+              audio: false,
+            });
 
         if (cancelled) {
           stream.getTracks().forEach((track) => track.stop());
@@ -77,12 +86,22 @@ export function useCameraPreview(enabled: boolean) {
         }
 
         streamRef.current = stream;
+        stream.getVideoTracks()[0]?.addEventListener(
+          "ended",
+          () => {
+            if (!cancelled) {
+              stopStream();
+              setStatus("off");
+            }
+          },
+          { once: true },
+        );
         const video = videoRef.current;
         if (video) {
           video.srcObject = stream;
           await video.play().catch(() => undefined);
         }
-        setStatus("ready");
+        if (!cancelled && streamRef.current === stream) setStatus("ready");
       } catch (error) {
         if (cancelled) return;
         stopStream();
@@ -114,7 +133,7 @@ export function useCameraPreview(enabled: boolean) {
       cancelled = true;
       stopStream();
     };
-  }, [enabled, attempt]);
+  }, [enabled, attempt, screen]);
 
   return {
     videoRef,

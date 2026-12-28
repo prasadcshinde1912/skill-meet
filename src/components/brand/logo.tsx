@@ -1,77 +1,41 @@
-import Image from "next/image";
+import { ArrowLeftRight } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
-
-/*
- * The original brand file is an RGB PNG with a baked-in white background.
- * `skillswaps-meet-logo-transparent.png` is the same artwork with the white
- * matte converted to alpha — the mark itself is untouched. Keep the original
- * file in `public/` as the source of truth.
- */
-const LOGO_SRC = "/skillswaps-meet-logo-transparent.png";
-const LOGO_WIDTH = 262;
-const LOGO_HEIGHT = 139;
 
 export function LogoMark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "relative inline-flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[11px] bg-cream-50 ring-1 ring-inset ring-black/5",
+        "inline-flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-accent text-white",
         className,
       )}
-      aria-hidden="true"
+      aria-hidden
     >
-      <Image
-        src={LOGO_SRC}
-        alt=""
-        width={LOGO_WIDTH}
-        height={LOGO_HEIGHT}
-        sizes="48px"
-        loading="eager"
-        className="h-auto w-[92%] object-contain"
-      />
+      <ArrowLeftRight className="size-[64%]" strokeWidth={2.5} />
     </span>
   );
 }
 
-type LogoProps = {
+export function Logo({
+  tone,
+  className,
+  markClassName,
+}: {
   tone?: "dark" | "light";
   className?: string;
   markClassName?: string;
-};
-
-export function Logo({ tone = "dark", className, markClassName }: LogoProps) {
-  const isLight = tone === "light";
-
+}) {
   return (
-    <span className={cn("inline-flex items-center", className)}>
-      {isLight ? (
-        <span
-          className={cn(
-            "relative inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-cream-50 px-2.5 ring-1 ring-inset ring-white/20",
-            markClassName,
-          )}
-        >
-          <Image
-            src={LOGO_SRC}
-            alt="SkillSwaps Meet"
-            width={LOGO_WIDTH}
-            height={LOGO_HEIGHT}
-            sizes="96px"
-            loading="eager"
-            className="h-8 w-auto object-contain"
-          />
-        </span>
-      ) : (
-        <Image
-          src={LOGO_SRC}
-          alt="SkillSwaps Meet"
-          width={LOGO_WIDTH}
-          height={LOGO_HEIGHT}
-          sizes="96px"
-          loading="eager"
-          className={cn("h-8 w-auto object-contain sm:h-9", markClassName)}
-        />
+    <span
+      className={cn(
+        "inline-flex items-center gap-2 whitespace-nowrap text-[17px] font-bold tracking-[-.055em] sm:text-[21px]",
+        tone === "light" ? "text-white" : "text-ink-950",
+        className,
       )}
+    >
+      <LogoMark className={markClassName} />
+      <span>
+        Skill<span className="font-normal">Meet</span>
+      </span>
     </span>
   );
 }

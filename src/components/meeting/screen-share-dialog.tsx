@@ -39,14 +39,14 @@ function surfaceOptions(chromium: boolean): SurfaceOption[] {
       value: "monitor",
       label: "Entire screen",
       shortLabel: "entire screen",
-      description: "Share everything on one display. Best for demos and slides.",
+      description: "Everything on one display.",
       icon: Monitor,
     },
     {
       value: "window",
       label: "A window",
       shortLabel: "a window",
-      description: "Share a single app window and keep the rest private.",
+      description: "Keep other apps private.",
       icon: AppWindow,
     },
     {
@@ -54,7 +54,7 @@ function surfaceOptions(chromium: boolean): SurfaceOption[] {
       label: "Browser tab",
       shortLabel: "a browser tab",
       description: chromium
-        ? "Share one tab with optional tab audio. Best for documents and slides."
+        ? "One tab, with optional audio."
         : "May appear as a tab or window, depending on your browser.",
       icon: PanelsTopLeft,
     },
@@ -104,7 +104,7 @@ export function ScreenShareDialog({
       open={open}
       onClose={onClose}
       title="Share your screen"
-      description="Pick what you'd like to share, then choose the exact source in your browser's picker."
+      description="Choose a preferred source, then confirm it in your browser."
       className="max-h-[calc(100dvh-1rem)] max-w-lg overflow-y-auto scrollbar-slim sm:max-h-[calc(100dvh-3rem)]"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -146,7 +146,7 @@ export function ScreenShareDialog({
                   <span className="block text-[13px] font-medium text-cream-100">
                     {option.label}
                   </span>
-                  <span className="mt-0.5 block text-[11px] leading-relaxed text-cream-500">
+                  <span className="mt-0.5 block text-xs leading-relaxed text-cream-500">
                     {option.description}
                   </span>
                 </span>
@@ -185,7 +185,7 @@ export function ScreenShareDialog({
                 <span className="block text-[13px] font-medium text-cream-100">
                   Share audio
                 </span>
-                <span className="block text-[11px] leading-relaxed text-cream-500">
+                <span className="block text-xs leading-relaxed text-cream-500">
                   Include tab or system audio when your browser and OS allow it.
                 </span>
               </span>
@@ -207,15 +207,13 @@ export function ScreenShareDialog({
           </button>
         ) : null}
 
-        <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-[11px] leading-relaxed text-cream-400">
+        <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-xs leading-relaxed text-cream-400">
           <ShieldCheck
             className="mt-0.5 size-3.5 shrink-0 text-sage-400"
             aria-hidden="true"
           />
           <p>
-            Your browser controls the final picker. We pass your choice as a
-            preference, but some browsers and Linux desktop portals still show
-            their own screen, window, workspace or region options.
+            Check the preview for private information. Available sources depend on your browser.
           </p>
         </div>
 

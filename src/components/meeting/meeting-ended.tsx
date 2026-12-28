@@ -15,7 +15,7 @@ export function MeetingEnded({
   return (
     <div className="meeting-surface flex min-h-dvh flex-col text-cream-50">
       <header className="flex items-center justify-between px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
-        <Link href="/" className="rounded-lg" aria-label="SkillSwaps Meet home">
+        <Link href="/" className="rounded-lg" aria-label="SkillMeet home">
           <Logo tone="light" />
         </Link>
       </header>

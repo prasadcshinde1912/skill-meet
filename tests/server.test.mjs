@@ -402,3 +402,90 @@ test("moderation fails closed on storage errors and failed provider unmute", asy
   await assert.rejects(moderate(room.id, owner, identity, "unmute", apply));
   assert.deepEqual(actions, ["mute", "unmute", "provider", "finish"]);
 });
+
+test("only the configured platform supplies the rate limit address", () => {
+  const { clientNetwork } = modules()("@/lib/security/rate-limit");
+  const supplied = new Headers({
+    "x-vercel-forwarded-for": "192.0.2.2", "x-real-ip": "192.0.2.3",
+    "cf-connecting-ip": "192.0.2.4", "x-forwarded-for": "192.0.2.5",
+  });
+  process.env.MEET_CLOUDFLARE = "true";
+  assert.equal(clientNetwork(supplied), "192.0.2.2");
+  delete process.env.VERCEL;
+  assert.equal(clientNetwork(supplied), "192.0.2.4");
+  supplied.append("cf-connecting-ip", "192.0.2.6");
+  assert.throws(() => clientNetwork(supplied));
+  supplied.delete("cf-connecting-ip");
+  assert.throws(() => clientNetwork(supplied));
+  delete process.env.MEET_CLOUDFLARE;
+  assert.throws(() => clientNetwork(supplied));
+});
+
+test("Workers mute-all batches exclude the host and check membership and ownership again", async () => {
+  process.env.MEET_CLOUDFLARE = "true";
+  let user = account;
+  const participants = [owner, ...Array.from({ length: 24 }, () => randomUUID())];
+  const muted = [];
+  const { POST } = modules({
+    "@/lib/security/rate-limit": { checkRateLimit: async () => 0 },
+    "@/lib/auth/session": { getCurrentUser: async () => user },
+    "@/lib/livekit/server": {
+      findMeetingRoom: async () => room,
+      listRoomParticipantStates: async () => participants.map(identity => ({ identity })),
+      muteParticipantMicrophone: async (_, id) => muted.push(id),
+    },
+    "@/lib/meetings/repository": { moderate: async (_room, _owner, _id, _action, apply) => apply() },
+  })(moderation);
+  const batch = remaining => POST(post({ action: "mute-all", remaining }), props);
+  let { remaining } = await (await batch()).json();
+  assert.equal(remaining.length, 19);
+  user = guest;
+  assert.equal((await batch(remaining)).status, 401);
+  user = account;
+  participants.pop();
+  remaining.push(owner, randomUUID());
+  while (remaining.length) {
+    const result = await (await batch(remaining)).json();
+    assert.ok(result.mutedCount <= 5 && result.remaining.length < remaining.length);
+    remaining = result.remaining;
+  }
+  assert.deepEqual(muted, participants.slice(1));
+});
+
+test("Stream refuses public joins, client moderation and disabled permission checks", () => {
+ const {checkPolicy}=modules()("@/lib/stream/server");
+ const call_member=["join-call","read-call","send-audio","send-video","screenshare","send-event"];
+ checkPolicy({call_member},false,false);
+ for(const role of ["user","guest","anonymous","skillswaps_participant"])
+   assert.throws(()=>checkPolicy({call_member,[role]:["join-call"]},false,false));
+ assert.throws(()=>checkPolicy({call_member:[...call_member,"update-call-member"]},false,false));
+ assert.throws(()=>checkPolicy({call_member},true,false));
+ assert.throws(()=>checkPolicy({call_member},false,true));
+});
+test("Stream identities round trip signed guests and accounts and fail closed on invalid IDs",()=>{
+ const {streamIdentity}=modules()("@/lib/stream/identity");
+ for(const id of [owner,"guest_"+randomBytes(32).toString("hex")]){
+ const prefix=id.startsWith("guest_")?"g":"u";
+ const encoded=Buffer.from(id.replace("guest_","").replaceAll("-",""),"hex").toString("base64url");
+ assert.equal(streamIdentity(prefix+encoded+"_"+randomBytes(8).toString("hex")),id);
+ }
+ assert.throws(()=>streamIdentity(owner));
+});
+
+test("Stream counts connected members even when role counters lag and rejects incomplete rosters",async()=>{
+ const userId="u"+Buffer.from(owner.replaceAll("-",""),"hex").toString("base64url")+"_"+randomBytes(8).toString("hex");
+ const session={participants:[{user:{id:userId}}],participants_count_by_role:{}};
+ const {streamParticipants}=modules({"@stream-io/node-sdk":{StreamClient:class{
+ video={call:()=>({get:async()=>({call:{session}})})};
+ }}})("@/lib/stream/server");
+ const previous=[process.env.NEXT_PUBLIC_STREAM_API_KEY,process.env.STREAM_API_SECRET];
+ try{
+ process.env.NEXT_PUBLIC_STREAM_API_KEY="test";
+ process.env.STREAM_API_SECRET=randomBytes(32).toString("hex");
+ assert.equal((await streamParticipants(room.name))[0].identity,owner);
+ session.participants_count_by_role.call_member=2;
+ await assert.rejects(streamParticipants(room.name));
+ }finally{
+ ["NEXT_PUBLIC_STREAM_API_KEY","STREAM_API_SECRET"].forEach((key,i)=>{if(previous[i]===undefined)delete process.env[key];else process.env[key]=previous[i]});
+ }
+});

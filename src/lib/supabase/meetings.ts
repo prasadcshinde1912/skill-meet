@@ -8,9 +8,13 @@ export function isLocalDemo() {
     !process.env.NEXT_PUBLIC_SUPABASE_URL && !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 }
 
+export function isMeetingStoreConfigured() {
+  return /^sb_secret_[\w-]{20,}$/.test(process.env.SUPABASE_SECRET_KEY ?? "");
+}
+
 export function meetingSecret() {
   const key = process.env.SUPABASE_SECRET_KEY;
-  if (!key || !/^sb_secret_[\w-]{20,}$/.test(key)) {
+  if (!key || !isMeetingStoreConfigured()) {
     throw new Error("Meeting storage unavailable");
   }
   return key;

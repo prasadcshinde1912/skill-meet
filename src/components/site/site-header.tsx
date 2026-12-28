@@ -1,11 +1,5 @@
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  Github,
-  LogIn,
-  LogOut,
-  UserRound,
-} from "lucide-react";
+import { ArrowUpRight, Github, LogOut, UserRound } from "lucide-react";
 
 import { logoutAction } from "@/app/auth/actions";
 import { Logo } from "@/components/brand/logo";
@@ -25,38 +19,47 @@ export async function SiteHeader({ sticky = false }: { sticky?: boolean }) {
       <Link
         href="/"
         className="shrink-0 rounded-lg"
-        aria-label="SkillSwaps Meet home"
+        aria-label="SkillMeet home"
       >
         <Logo />
       </Link>
 
       <nav
         aria-label="Primary"
-        className="hidden items-center gap-8 text-[13px] font-medium text-ink-600 md:flex"
+        className="hidden items-center gap-7 text-sm font-medium text-ink-600 md:flex"
       >
-        <Link href="/#meeting" className="nav-link transition-colors hover:text-ink-950">
-          Meeting
+        <Link href="/#meeting" className="transition-colors hover:text-ink-950">
+          Meet
         </Link>
         <Link
           href="/#how-it-works"
-          className="nav-link transition-colors hover:text-ink-950"
+          className="transition-colors hover:text-ink-950"
         >
           How it works
         </Link>
         <Link
           href="/#security"
-          className="nav-link transition-colors hover:text-ink-950"
+          className="transition-colors hover:text-ink-950"
         >
           Security
         </Link>
       </nav>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-        <span className="hidden items-center gap-1.5 rounded-full border border-ink-950/10 bg-white/40 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-500 lg:inline-flex">
-          <span className="size-1.5 rounded-full bg-sage-500" />
-          Open source
-        </span>
-
+        <a
+          href={GITHUB_URL}
+          target="_blank"
+          rel="noreferrer noopener"
+          aria-label="SkillMeet on GitHub"
+          className="inline-flex size-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-[13px] font-medium text-ink-900 transition-colors hover:border-ink-950/30 hover:bg-ink-950/[0.04] sm:h-9 sm:w-auto sm:px-3.5"
+        >
+          <Github className="size-4" aria-hidden="true" />
+          <span className="hidden sm:inline">GitHub</span>
+          <ArrowUpRight
+            className="hidden size-3.5 sm:inline"
+            aria-hidden="true"
+          />
+        </a>
         {signedIn ? (
           <>
             <Link
@@ -82,24 +85,11 @@ export async function SiteHeader({ sticky = false }: { sticky?: boolean }) {
           <Link
             href="/login"
             aria-label="Sign in"
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-ink-950/15 px-3 text-[13px] font-medium text-ink-900 transition-colors hover:border-ink-950/30 hover:bg-ink-950/[0.04] sm:h-9 sm:px-3.5"
+            className="inline-flex h-10 items-center rounded-full bg-ink-950 px-4 text-sm font-medium text-white hover:bg-ink-700 sm:px-6"
           >
-            <LogIn className="size-3.5" aria-hidden="true" />
             Sign in
           </Link>
         )}
-
-        <a
-          href={GITHUB_URL}
-          target="_blank"
-          rel="noreferrer noopener"
-          aria-label="SkillSwaps Meet on GitHub"
-          className="inline-flex size-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-ink-950/15 text-[13px] font-medium text-ink-900 transition-colors hover:border-ink-950/30 hover:bg-ink-950/[0.04] sm:h-9 sm:w-auto sm:px-3.5"
-        >
-          <Github className="size-4 sm:hidden" aria-hidden="true" />
-          <span className="hidden sm:inline">GitHub</span>
-          <ArrowUpRight className="hidden size-3.5 sm:inline" aria-hidden="true" />
-        </a>
       </div>
     </HeaderFrame>
   );

@@ -3,7 +3,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import {
   findMeetingRoom, listRoomParticipantStates, muteParticipantMicrophone,
   removeRoomParticipant, requestParticipantUnmute,
-} from "@/lib/livekit/server";
+} from "@/lib/meetings/video";
 import {
   decideWaitingRequest, listWaitingRequests, moderate, setRoomLock,
 } from "@/lib/meetings/repository";
@@ -71,11 +71,17 @@ export async function POST(request: Request, props: RouteProps) {
     const mute = (identity: string) => moderate(room.id, owner, identity, "mute",
       () => muteParticipantMicrophone(room.name, identity));
     if (command.action === "mute-all") {
-      const targets = participants.filter(p => p.identity !== owner);
+      // Free Workers allow 50 subrequests. Each mute needs two SQL calls
+      // plus LiveKit reads, permission changes, track mutes and a notice.
+      // Re-authorize the owner and intersect with live identities on every batch.
+      const candidates = participants.filter(p => p.identity !== owner &&
+        (!command.remaining || command.remaining.includes(p.identity)));
+      const targets = process.env.MEET_CLOUDFLARE === "true" ? candidates.slice(0, 5) : candidates;
+      const remaining = candidates.slice(targets.length).map(p => p.identity);
       const results = await Promise.allSettled(targets.map(p => mute(p.identity)));
       const failedCount = results.filter(r => r.status === "rejected").length;
-      if (failedCount && failedCount === targets.length) return unavailable();
-      return noStoreJson({ ok: true, mutedCount: targets.length - failedCount, failedCount });
+      if (!remaining.length && failedCount && failedCount === targets.length) return unavailable();
+      return noStoreJson({ ok: true, mutedCount: targets.length - failedCount, failedCount, remaining });
     }
     const { identity } = command;
     if (identity === owner) return apiError(400, "INVALID_PARTICIPANT", "You can't moderate yourself.");

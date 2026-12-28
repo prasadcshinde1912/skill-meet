@@ -1,0 +1,8 @@
+# Local Wrangler runtime only. Leave empty until isolated staging is ready.
+SUPABASE_SECRET_KEY=
+LIVEKIT_URL=
+LIVEKIT_API_KEY=
+LIVEKIT_API_SECRET=
+
+# Stream Video runtime secret. Keep server-only.
+STREAM_API_SECRET=

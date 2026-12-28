@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  useLocalParticipant,
   useChat,
   useConnectionState,
   useParticipants,
@@ -70,16 +71,8 @@ async function writeClipboard(value: string) {
   throw new Error("Clipboard is not available.");
 }
 
-export function MeetingRoom({
-  title,
-  roomName,
-  inviteCode,
-  isHost,
-  isLocked: initialIsLocked,
-  waitingRoomEnabled: initialWaitingRoomEnabled,
-  mediaWarning,
-  onDismissMediaWarning,
-}: {
+import type { RoomMember, MediaControls, RoomMessage } from "./types";
+export type RoomProps = {
   title: string;
   roomName: string;
   inviteCode: string | null;
@@ -88,12 +81,78 @@ export function MeetingRoom({
   waitingRoomEnabled: boolean;
   mediaWarning: string | null;
   onDismissMediaWarning: () => void;
-}) {
+};
+export function MeetingRoom(props: RoomProps) {
   const room = useRoomContext();
+  useLocalParticipant();
   const participants = useParticipants();
   const connectionState = useConnectionState();
   const chat = useChat();
-
+  const subscribe = React.useCallback(
+    (
+      handler: (
+        payload: Uint8Array,
+        sender?: unknown,
+        kind?: unknown,
+        topic?: string,
+      ) => void,
+    ) => {
+      room.on(RoomEvent.DataReceived, handler);
+      return () => {
+        room.off(RoomEvent.DataReceived, handler);
+      };
+    },
+    [room],
+  );
+  return (
+    <RoomView
+      {...props}
+      participants={participants}
+      connectionState={connectionState}
+      chat={chat}
+      local={room.localParticipant}
+      subscribe={subscribe}
+      disconnect={() => room.disconnect()}
+      grid={<VideoGrid />}
+    />
+  );
+}
+export function RoomView({
+  participants,
+  connectionState,
+  chat,
+  local,
+  subscribe,
+  disconnect,
+  grid,
+  title,
+  roomName,
+  inviteCode,
+  isHost,
+  isLocked: initialIsLocked,
+  waitingRoomEnabled: initialWaitingRoomEnabled,
+  mediaWarning,
+  onDismissMediaWarning,
+}: RoomProps & {
+  participants: RoomMember[];
+  connectionState: ConnectionState;
+  chat: {
+    chatMessages: RoomMessage[];
+    send: (text: string) => Promise<unknown>;
+    isSending: boolean;
+  };
+  local: MediaControls;
+  subscribe: (
+    handler: (
+      payload: Uint8Array,
+      sender?: unknown,
+      kind?: unknown,
+      topic?: string,
+    ) => void,
+  ) => () => void;
+  disconnect: () => void;
+  grid: React.ReactNode;
+}) {
   const [panel, setPanel] = React.useState<MeetingPanel | null>(null);
   const [readCount, setReadCount] = React.useState(0);
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -140,9 +199,7 @@ export function MeetingRoom({
     : false;
 
   const unreadCount =
-    panel === "chat"
-      ? 0
-      : Math.max(0, chat.chatMessages.length - readCount);
+    panel === "chat" ? 0 : Math.max(0, chat.chatMessages.length - readCount);
 
   React.useEffect(() => {
     if (!notice) return;
@@ -177,11 +234,8 @@ export function MeetingRoom({
       }
     }
 
-    room.on(RoomEvent.DataReceived, handleModerationData);
-    return () => {
-      room.off(RoomEvent.DataReceived, handleModerationData);
-    };
-  }, [room, roomName]);
+    return subscribe(handleModerationData);
+  }, [subscribe, roomName]);
 
   // A host mute revokes microphone permission, so an open unmute prompt would
   // only fail. Hide it while the participant is moderated; the message flow
@@ -236,7 +290,9 @@ export function MeetingRoom({
             setWaitingRoomStatus(data.waitingRoomStatus);
           }
           if (Array.isArray(data.waitingRequests)) {
-            setWaitingRequests(data.waitingRequests.filter(isWaitingParticipant));
+            setWaitingRequests(
+              data.waitingRequests.filter(isWaitingParticipant),
+            );
           }
           setHostSyncError(null);
         }
@@ -280,6 +336,7 @@ export function MeetingRoom({
       waitingRoomEnabled?: unknown;
       mutedCount?: unknown;
       failedCount?: unknown;
+      remaining?: string[];
     };
   }
 
@@ -405,11 +462,16 @@ export function MeetingRoom({
     setMuteAllPending(true);
 
     try {
-      const data = await runModeration({ action: "mute-all" });
-      const mutedCount =
-        typeof data.mutedCount === "number" ? data.mutedCount : 0;
-      const failedCount =
-        typeof data.failedCount === "number" ? data.failedCount : 0;
+      let mutedCount = 0;
+      let failedCount = 0;
+      let remaining: string[] | undefined;
+      do {
+        const data = await runModeration({ action: "mute-all", remaining });
+        mutedCount += typeof data.mutedCount === "number" ? data.mutedCount : 0;
+        failedCount +=
+          typeof data.failedCount === "number" ? data.failedCount : 0;
+        remaining = data.remaining;
+      } while (remaining?.length);
 
       if (mutedCount === 0 && failedCount === 0) {
         setNotice("No other participants are connected right now.");
@@ -444,11 +506,11 @@ export function MeetingRoom({
         return;
       }
 
-      await room.localParticipant.setMicrophoneEnabled(true);
+      await local.setMicrophoneEnabled(true);
       // LiveKit can resolve without a publication when a pending publish for
       // the same source times out. Confirm the live state before closing the
       // prompt or claiming the microphone is on.
-      if (!room.localParticipant.isMicrophoneEnabled) {
+      if (!local.isMicrophoneEnabled) {
         setNotice(
           "Your microphone is still starting. If it doesn't turn on in a moment, check your browser permissions and device, then try again.",
         );
@@ -514,12 +576,13 @@ export function MeetingRoom({
 
   function confirmLeave() {
     setLeaveOpen(false);
-    void room.disconnect();
+    disconnect();
   }
 
   return (
     <div className="meeting-surface flex h-dvh flex-col overflow-hidden text-cream-50">
       <MeetingHeader
+        connectionState={connectionState}
         title={title}
         roomName={roomName}
         participantCount={participants.length}
@@ -580,8 +643,11 @@ export function MeetingRoom({
       ) : null}
 
       <div className="relative flex min-h-0 flex-1">
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col p-2 sm:p-4">
-          <VideoGrid />
+        <main
+          id="main-content"
+          className="flex min-h-0 min-w-0 flex-1 flex-col p-2 sm:p-4"
+        >
+          {grid}
         </main>
 
         {panel ? (
@@ -594,7 +660,10 @@ export function MeetingRoom({
               tabIndex={-1}
             />
 
-            <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col border-l border-white/10 bg-ink-900 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] shadow-lift lg:static lg:z-auto lg:w-[350px] lg:max-w-none lg:pb-0 lg:pt-0 lg:shadow-none xl:w-[380px]">
+            <aside
+              aria-label="Meeting panel"
+              className="fixed inset-y-0 right-0 animate-fade-in z-40 flex w-full max-w-sm flex-col border-l border-white/10 bg-ink-900 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] shadow-lift lg:static lg:z-auto lg:w-[350px] lg:max-w-none lg:pb-0 lg:pt-0 lg:shadow-none xl:w-[380px]"
+            >
               <SidePanel
                 active={panel}
                 onSelect={openPanel}
@@ -638,6 +707,7 @@ export function MeetingRoom({
 
       <div className="relative z-20 shrink-0 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 sm:px-4 sm:pb-4 sm:pt-2">
         <ControlBar
+          localParticipant={local}
           panel={panel}
           unreadCount={unreadCount}
           waitingCount={waitingRequests.length}

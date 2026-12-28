@@ -1,60 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFile, execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
-
-// Never use an existing cluster, network listener, PG* settings or .psqlrc.
-const options = { encoding: "utf8", env: { PATH: process.env.PATH, LC_ALL: "C" } };
-function pgBin() {
-  if (process.env.TEST_PG_BIN) return process.env.TEST_PG_BIN;
-  try {
-    return execFileSync("pg_config", ["--bindir"], options).trim();
-  } catch {
-    return "";
-  }
-}
-const bin = pgBin();
-const host = "00000000-0000-4000-8000-000000000001";
-const other = "00000000-0000-4000-8000-000000000002";
+import { bin, cluster, host, other } from "./cluster.mjs";
 
 test("isolated migration, grants and concurrency", async t => {
   if ((!bin || !existsSync(join(bin, "initdb"))) && !process.env.REQUIRE_TEST_PG && !process.env.TEST_PG_BIN) {
     return t.skip("Set TEST_PG_BIN to the local PostgreSQL server bin directory; CI must run npm run test:db.");
   }
-  const dir = mkdtempSync(join(tmpdir(), "meet-pg-"));
-  const data = join(dir, "data");
-  const ctl = (...args) => execFileSync(join(bin, "pg_ctl"), ["-D", data, ...args], options);
-  const args = ["-XqAt", "-v", "ON_ERROR_STOP=1", "-h", dir, "-U", "postgres", "postgres"];
-  const sql = input => execFileSync("psql", args, { ...options, input }).trim();
-  let running = false;
-  t.after(() => {
-    if (running) ctl("stop", "-m", "fast");
-    rmSync(dir, { force: true, recursive: true });
-  });
-  execFileSync(join(bin, "initdb"), ["-D", data, "-U", "postgres", "-A", "trust", "-E", "UTF8"], options);
-  ctl("-l", join(dir, "log"), "-o", `-F -k ${dir} -c listen_addresses='' -c jit=off`, "start");
-  running = true;
-  sql(`
-    create role anon;
-    create role authenticated;
-    create role service_role bypassrls;
-    create schema extensions;
-    create extension pgcrypto schema extensions;
-    create schema auth;
-    create table auth.users(id uuid primary key);
-    insert into auth.users values ('${host}'), ('${other}');
-    create function auth.uid() returns uuid language sql as
-      $$select current_setting('request.jwt.claim.sub',true)::uuid$$;
-    grant usage on schema auth to authenticated;
-    alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-    alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
-  `);
-  const dirSQL = "supabase/migrations";
-  const files = readdirSync(dirSQL).filter(x => x.endsWith(".sql")).sort();
-  const migrate = file => sql(readFileSync(join(dirSQL, file), "utf8"));
+  const { files, migrate, sql, args, options } = cluster(t);
   files.slice(0, 4).forEach(migrate);
   const privileges = `select has_column_privilege('authenticated','meeting_waiting_requests',c,'UPDATE')
     from unnest(array['status','room_name','requester_id','secret_hash']) c`;

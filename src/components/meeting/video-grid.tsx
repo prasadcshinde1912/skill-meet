@@ -5,12 +5,13 @@ import { Track } from "livekit-client";
 import { cn } from "@/lib/utils/cn";
 import { VideoTile } from "./video-tile";
 
-function gridColumns(count: number): string {
+export function gridColumns(count: number): string {
   if (count <= 1) return "grid-cols-1";
   if (count === 2) return "grid-cols-1 sm:grid-cols-2";
-  if (count <= 4) return "grid-cols-1 sm:grid-cols-2";
+  if (count <= 4) return "grid-cols-2";
   if (count <= 6) return "grid-cols-2 lg:grid-cols-3";
-  return "grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4";
+  if (count <= 9) return "grid-cols-2 sm:grid-cols-3";
+  return "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4";
 }
 
 export function VideoGrid() {
@@ -31,13 +32,21 @@ export function VideoGrid() {
     );
   });
 
+  if (!screenTracks.length && !orderedCameras.length) {
+    return (
+      <p role="status" className="m-auto text-sm text-cream-300">
+        Setting up your view…
+      </p>
+    );
+  }
+
   if (screenTracks.length > 0) {
     const screens = screenTracks.slice(0, 4);
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-2 sm:gap-3">
         <div
           className={cn(
-            "grid auto-rows-fr min-h-0 flex-1 gap-2 sm:auto-rows-auto sm:gap-3",
+            "grid auto-rows-[minmax(7rem,1fr)] min-h-0 flex-1 gap-2 overflow-y-auto scrollbar-slim sm:gap-3",
             screens.length > 1 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1",
           )}
         >
@@ -66,7 +75,7 @@ export function VideoGrid() {
   return (
     <div
       className={cn(
-        "grid auto-rows-fr min-h-0 flex-1 gap-2 sm:auto-rows-auto sm:gap-3",
+        "grid auto-rows-[minmax(7rem,1fr)] min-h-0 flex-1 gap-2 overflow-y-auto scrollbar-slim sm:gap-3",
         gridColumns(orderedCameras.length),
         orderedCameras.length === 1 && "mx-auto w-full max-w-5xl",
       )}
@@ -74,7 +83,7 @@ export function VideoGrid() {
       {orderedCameras.map((trackRef) => (
         <div
           key={`camera-${trackRef.participant.identity}`}
-          className="min-h-0 sm:min-h-[7rem]"
+          className="min-h-0 min-w-0"
         >
           <VideoTile trackRef={trackRef} />
         </div>

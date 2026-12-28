@@ -142,7 +142,7 @@ export function LoginForm({
       description="Use your email and password to manage meetings and your account."
       footer={
         <>
-          New to SkillSwaps Meet?{" "}
+          New to SkillMeet?{" "}
           <Link
             href={`/signup?next=${encodeURIComponent(next)}`}
             className="font-semibold text-ink-900 underline underline-offset-2"
